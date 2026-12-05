@@ -19,10 +19,18 @@ started = datetime.now(UTC)
 B, S = f"{CATALOG}.bronze", f"{CATALOG}.silver"
 
 
-def merge_table(src_table, target, keys, order_col):
+# P-28: la app de e-commerce guarda pedidos y reseñas en HORA LOCAL de Argentina (DATETIME2 sin zona),
+# pero la tabla de clientes usa SYSUTCDATETIME() (UTC). No controlamos esa app, así que el contrato queda
+# documentado acá y silver normaliza todo a UTC. Bronze queda tal cual vino (y el watermark también).
+SOURCE_TZ = "America/Argentina/Buenos_Aires"
+
+
+def merge_table(src_table, target, keys, order_col, local_ts_cols=()):
     if not spark.catalog.tableExists(src_table):
         return 0
     src = spark.table(src_table).drop("ingest_ts", "_run_id", "_rescued_data")
+    for c in local_ts_cols:
+        src = src.withColumn(c, F.to_utc_timestamp(F.col(c), SOURCE_TZ))
     if not spark.catalog.tableExists(target):
         src.limit(0).write.saveAsTable(target)
     src.createOrReplaceTempView("src")
@@ -31,9 +39,11 @@ def merge_table(src_table, target, keys, order_col):
 
 
 try:
-    n = merge_table(f"{B}.ecom_orders_raw", f"{S}.orders", ["order_id"], "updated_at")
+    n = merge_table(f"{B}.ecom_orders_raw", f"{S}.orders", ["order_id"], "updated_at",
+                    local_ts_cols=("created_at", "updated_at"))
     n += merge_table(f"{B}.ecom_customers_raw", f"{S}.customers", ["customer_id"], "updated_at")
-    n += merge_table(f"{B}.ecom_reviews_raw", f"{S}.reviews", ["review_id"], "created_at")
+    n += merge_table(f"{B}.ecom_reviews_raw", f"{S}.reviews", ["review_id"], "created_at",
+                     local_ts_cols=("created_at",))
     n += merge_table(f"{B}.ecom_order_items_raw", f"{S}.order_items", ["order_id", "line_no"], "line_no")
 
     if spark.catalog.tableExists(f"{B}.supplier_prices_raw"):

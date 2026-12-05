@@ -181,3 +181,11 @@
 - **Causa:** no era un bug del pipeline sino del despliegue. El job de streaming solo se había corrido en **dev**; en prod nunca llegaron ventas POS. Y no había pedidos nuevos de e-commerce hoy, así que `updated_at` tenía horas.
 - **Solución:** generar 200 pedidos nuevos en Azure SQL y ~1.460 ventas POS en Event Hubs, correr `andes_streaming_15min` en prod (SUCCESS) y relanzar el DAG.
 - **Lección:** este es exactamente el caso para el que existe `freshness` antes de `dbt build`: sin él, dbt habría construido gold "en verde" con datos viejos y Comercial habría decidido con el reporte de ayer. Deploy ≠ datos: después de desplegar a prod hay que verificar que cada fuente realmente esté llegando.
+
+### P-28 · 2026-12-05 · F3 · `silver.orders` sigue STALE con pedidos recién creados: zonas horarias mezcladas
+- **Síntoma:** después de cargar 200 pedidos nuevos y correr el batch, freshness seguía en `ERROR STALE`. POS ya daba PASS.
+- **Diagnóstico:** consulté `max(updated_at)` en `andes_prod.silver.orders` → `14:01Z`, con `current_timestamp()` = `17:16Z`. Los pedidos se habían creado a las 17:01 UTC. **Exactamente 3 horas** = el desfase de Argentina. 📸 `docs/img/f3_25_orders_3h.png`
+- **Causa:** la app de e-commerce graba `created_at`/`updated_at` con la hora local (`datetime.now(ART)` sin zona) en columnas `DATETIME2`, mientras que la tabla `customers` de la MISMA base usa `SYSUTCDATETIME()`. Spark lee `DATETIME2` como UTC → todos los pedidos "parecen" 3 horas más viejos. Con `error_after: 2h`, siempre STALE.
+- **Por qué no se veía antes:** en dev nadie miraba la frescura; y en los reportes diarios 3 horas no cambian el día... salvo los pedidos entre 21:00 y 00:00, que caían en el día siguiente. **Bug latente de ventas por día.**
+- **Solución:** no somos dueños de la app de e-commerce → el contrato se documenta y silver normaliza a UTC (`to_utc_timestamp(col, 'America/Argentina/Buenos_Aires')`) para pedidos y reseñas. Bronze y el watermark quedan en la convención de origen (comparar peras con peras). Migración única para lo ya cargado: `databricks/migrations/2026_12_05_p28_orders_utc.sql`.
+- **Lección:** toda columna de fecha de una fuente necesita respuesta a "¿en qué zona horaria está?". Si la fuente no la guarda, se decide UNA vez en la capa silver y se escribe.
