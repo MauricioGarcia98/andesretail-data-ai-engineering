@@ -16,6 +16,7 @@
 # Reutilizable en todos los proyectos de la serie (solo cambia RG).
 # =============================================================================
 set -euo pipefail
+trap 'echo "❌ falló en la línea $LINENO: $BASH_COMMAND"' ERR
 
 RG="${RG:-rg-andesretail-lab}"
 AMOUNT="${AMOUNT:-10}"

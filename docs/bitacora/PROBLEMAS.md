@@ -75,3 +75,9 @@
 ### P-11 · 2026-12-05 · F3 · `when --json flag is specified, no positional arguments are allowed`
 - **Causa:** en la CLI de Databricks, si pasás `--json`, todos los datos van en el JSON; el nombre del scope no puede ir además como argumento.
 - **Solución:** `databricks secrets create-scope --json '{"scope":"andes-kv", ...}'`. Pasos 1-3 (credencial, external locations, catálogos) ya habían quedado OK: el script es re-ejecutable.
+
+### P-12 · 2026-12-05 · F3 · El script corta en el paso 5 sin mensaje (aunque el warehouse SÍ se creó)
+- **Causa:** se buscaba el ID con `grep -o '"id":"...'`, pero la CLI devuelve JSON con espacios (`"id": "..."`). `grep` no encontró nada → código de salida 1 → `set -e` cortó el script en silencio. Peor: en la re-ejecución, como "no encontraba" el warehouse, habría creado otro (costo duplicado).
+- **Verificación:** `databricks warehouses list -o json | jq ...` → `wh-andes RUNNING 2X-Small` (creado una sola vez).
+- **Solución:** leer JSON con `jq` (`select(.name=="wh-andes") | .id`), nunca con grep.
+- **Lección:** JSON se parsea con un parser. Y `set -e` + pipes puede cortar sin explicar: conviene un `trap 'echo "falló en la línea $LINENO"' ERR`.

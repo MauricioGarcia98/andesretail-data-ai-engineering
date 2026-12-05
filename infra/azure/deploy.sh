@@ -11,6 +11,7 @@
 # El tutorial muestra también cada recurso en el portal para que entiendas qué creó.
 # =============================================================================
 set -euo pipefail
+trap 'echo "❌ falló en la línea $LINENO: $BASH_COMMAND"' ERR
 
 LOCATION="${LOCATION:-eastus2}"          # región barata y con todos los servicios
 # Azure SQL a veces no acepta servidores nuevos en una región con alta demanda (P-03):
