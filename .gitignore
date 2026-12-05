@@ -1,0 +1,13 @@
+.env*
+!.env.example
+_local/
+_landing/
+dbt/andes_dbt/target/
+dbt/andes_dbt/logs/
+dbt/andes_dbt/dbt_packages/
+infra/airflow/logs/
+__pycache__/
+.databricks/
+*.duckdb
+spark-warehouse/
+metastore_db/

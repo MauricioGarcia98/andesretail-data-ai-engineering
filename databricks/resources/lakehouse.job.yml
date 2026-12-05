@@ -1,0 +1,51 @@
+# Jobs de Databricks. No tienen schedule propio: los dispara Airflow (un único orquestador
+# para todo, así hay un solo lugar donde mirar qué corrió y qué falló).
+# Compute serverless: arranca en segundos, se paga por uso y no hay clusters que olvidar prendidos.
+resources:
+  jobs:
+    andes_setup:
+      name: andes_setup
+      tasks:
+        - task_key: setup_catalog
+          notebook_task:
+            notebook_path: ../src/00_setup_catalog.sql
+            base_parameters: {catalog: "${var.catalog}"}
+
+    andes_streaming_15min:
+      name: andes_streaming_15min
+      description: Ventas POS cada 15 min (bronze → silver). Lo dispara el DAG andes_pos_15min.
+      max_concurrent_runs: 1        # nunca dos corridas a la vez sobre el mismo checkpoint
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: eh_namespace, default: "${var.eh_namespace}"}
+      tasks:
+        - task_key: bronze_pos
+          notebook_task: {notebook_path: ../src/bronze/bronze_pos_stream.py}
+          max_retries: 2
+          min_retry_interval_millis: 60000
+        - task_key: silver_pos
+          depends_on: [{task_key: bronze_pos}]
+          notebook_task: {notebook_path: ../src/silver/silver_pos.py}
+      email_notifications:
+        on_failure: ["${var.notify_email}"]
+
+    andes_daily_batch:
+      name: andes_daily_batch
+      description: Archivos de proveedores/WMS + e-commerce incremental → silver. Lo dispara andes_daily.
+      max_concurrent_runs: 1
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: landing_path, default: "${var.landing_path}"}
+        - {name: sql_server, default: "${var.sql_server}"}
+      tasks:
+        - task_key: bronze_files
+          notebook_task: {notebook_path: ../src/bronze/bronze_files_autoloader.py}
+        - task_key: bronze_ecommerce
+          notebook_task: {notebook_path: ../src/bronze/bronze_ecommerce_jdbc.py}
+          max_retries: 3                     # INC-06: la base pausada tarda en despertar
+          min_retry_interval_millis: 90000
+        - task_key: silver_batch
+          depends_on: [{task_key: bronze_files}, {task_key: bronze_ecommerce}]
+          notebook_task: {notebook_path: ../src/silver/silver_batch.py}
+      email_notifications:
+        on_failure: ["${var.notify_email}"]

@@ -1,0 +1,27 @@
+# Perfiles: el MISMO proyecto corre en 3 lugares.
+#   local → DuckDB sobre Parquet (CI y Codespaces, gratis)
+#   dev   → Databricks catálogo andes_dev (cada dev con su token)
+#   prod  → Databricks catálogo andes_prod (solo el service principal de CI/CD)
+andes_dbt:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('ANDES_DUCKDB', '../../_local/andes.duckdb') }}"
+      threads: 4
+    dev:
+      type: databricks
+      catalog: andes_dev
+      schema: dbt
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      threads: 4
+    prod:
+      type: databricks
+      catalog: andes_prod
+      schema: dbt
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      threads: 8

@@ -1,0 +1,50 @@
+# Airflow 3 "liviano" para una VM de 8 GB: LocalExecutor (tareas como procesos en la misma VM),
+# Postgres como base de metadatos. Para el laboratorio alcanza; en una empresa grande se usa
+# CeleryExecutor/KubernetesExecutor o un servicio administrado (Astronomer, MWAA, Fabric).
+x-airflow: &airflow
+  build: .
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Argentina/Buenos_Aires
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+    AIRFLOW__API__BASE_URL: http://localhost:8080
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
+    ADLS_ACCOUNT_URL: ${ADLS_ACCOUNT_URL:-}
+    ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    ANDES_REPO: /opt/airflow/repo
+  volumes:
+    - ../../airflow/dags:/opt/airflow/dags
+    - ../..:/opt/airflow/repo
+    - ./logs:/opt/airflow/logs
+  depends_on: [postgres]
+services:
+  postgres:
+    image: postgres:16
+    environment: {POSTGRES_USER: airflow, POSTGRES_PASSWORD: airflow, POSTGRES_DB: airflow}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  init:
+    <<: *airflow
+    command: bash -c "airflow db migrate"
+    restart: "no"
+  api-server:
+    <<: *airflow
+    command: api-server
+    ports: ["8080:8080"]
+    restart: always
+  scheduler:
+    <<: *airflow
+    command: scheduler
+    restart: always
+  dag-processor:
+    <<: *airflow
+    command: dag-processor
+    restart: always
+  triggerer:
+    <<: *airflow          # necesario para las tareas deferrable (Databricks sin ocupar workers)
+    command: triggerer
+    restart: always
+volumes:
+  pgdata:

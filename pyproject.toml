@@ -1,0 +1,21 @@
+[project]
+name = "andesretail-data-ai-engineering"
+version = "1.0.0"
+description = "Laboratorio E2E de Data/AI Engineering sobre Azure + Databricks (empresa ficticia AndesRetail)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["generator", "databricks/lib", "ai"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Notebooks de Databricks: `spark`, `dbutils` y las funciones de %run ../_common existen en runtime.
+"databricks/src/**" = ["F821", "E402", "F403", "F405"]

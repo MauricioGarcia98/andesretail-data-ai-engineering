@@ -1,0 +1,32 @@
+# dbt: transforma silver → gold con SQL versionado, testeado y documentado.
+# Por qué dbt y no más notebooks: los modelos de negocio son SQL que leen analistas; dbt les da
+# dependencias automáticas (ref), tests, documentación y linaje sin escribir código de orquestación.
+name: andes_dbt
+version: "1.0.0"
+config-version: 2
+profile: andes_dbt
+
+model-paths: ["models"]
+test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+
+vars:
+  lookback_days: 3            # INC-03: reprocesar los últimos 3 días captura ventas que llegaron tarde
+  local_silver_path: "{{ env_var('ANDES_LOCAL_SILVER', '../../_local/silver') }}"
+
+models:
+  andes_dbt:
+    staging:
+      +materialized: view     # vistas: no duplican datos, siempre reflejan silver
+      +schema: gold_staging
+    marts:
+      +materialized: table
+      +schema: gold
+    ai:
+      +schema: gold
+      +enabled: "{{ target.type == 'databricks' }}"   # las AI Functions solo existen en Databricks
+
+snapshots:
+  andes_dbt:
+    +target_schema: gold_snapshots

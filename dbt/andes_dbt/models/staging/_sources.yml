@@ -1,0 +1,28 @@
+version: 2
+sources:
+  - name: silver
+    database: "{{ target.catalog if target.type == 'databricks' else none }}"
+    schema: silver
+    description: Tablas limpias producidas por los jobs de Databricks (bronze → silver).
+    freshness:                      # dbt source freshness → alerta si silver dejó de actualizarse
+      warn_after: {count: 30, period: minute}
+      error_after: {count: 2, period: hour}
+    loaded_at_field: ingest_ts
+    tables:
+      - name: pos_sales_lines
+      - name: orders
+        loaded_at_field: updated_at
+      - name: order_items
+        freshness: null
+      - name: customers
+        freshness: null
+      - name: reviews
+        freshness: null
+      - name: supplier_prices
+        freshness: null
+      - name: stock_daily
+        freshness: null
+      - name: stores
+        freshness: null
+      - name: products
+        freshness: null

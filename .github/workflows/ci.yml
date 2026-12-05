@@ -1,0 +1,30 @@
+# CI: corre en CADA Pull Request. Si algo falla, el PR no se puede mergear (branch protection).
+# Todo corre sin credenciales de nube: PySpark local + dbt sobre DuckDB.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-java@v4          # PySpark necesita Java
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (estilo y errores comunes)
+        run: ruff check generator databricks ai airflow scripts tests
+      - name: Tests unitarios (transformaciones, agente)
+        run: pytest -q
+      - name: Pipeline local E2E (generador → silver → dbt)
+        run: |
+          python scripts/local_pipeline.py --days 5 --tickets-per-hour 10 --out _local
+          cd dbt/andes_dbt && DBT_PROFILES_DIR=. dbt build --target local
+      - name: Validar DAGs de Airflow (import sin errores)
+        run: |
+          pip install "apache-airflow==3.1.7" apache-airflow-providers-databricks \
+            --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.1.7/constraints-3.12.txt
+          AIRFLOW__CORE__DAGS_FOLDER=airflow/dags AIRFLOW__CORE__LOAD_EXAMPLES=False python scripts/check_dags.py

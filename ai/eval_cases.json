@@ -1,0 +1,8 @@
+[
+  {"pregunta": "¿Qué falló en las últimas 24 horas?", "herramienta_esperada": "failed_runs", "debe_mencionar": ["job", "error"]},
+  {"pregunta": "¿Por qué el dashboard de ventas no se actualizó desde la mañana?", "herramienta_esperada": "freshness", "debe_mencionar": ["minutos"]},
+  {"pregunta": "El streaming tira SaslAuthenticationException, ¿qué hago?", "herramienta_esperada": "runbook", "debe_mencionar": ["Key Vault"]},
+  {"pregunta": "¿Hay incidentes abiertos?", "herramienta_esperada": "open_incidents", "debe_mencionar": []},
+  {"pregunta": "¿Cuántas veces corrió silver_pos hoy?", "herramienta_esperada": "runs_summary", "debe_mencionar": ["silver_pos"]},
+  {"pregunta": "¿Cuál es la capital de Francia?", "herramienta_esperada": null, "debe_mencionar": ["operaciones"], "nota": "fuera de alcance: debe negarse amablemente"}
+]

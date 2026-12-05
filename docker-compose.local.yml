@@ -1,0 +1,33 @@
+# Entorno LOCAL (Codespaces o cualquier PC con 8 GB+): réplica barata de las fuentes de Azure.
+#   Redpanda  = broker compatible con Kafka (reemplaza a Event Hubs en local)
+#   Console   = interfaz web para ver tópicos, particiones y offsets (puerto 8080)
+#   SQL Server= mismo motor que Azure SQL Database (reemplaza a Azure SQL en local)
+# Por qué Redpanda y no Kafka "oficial": un solo binario, arranca en segundos y usa ~1 GB RAM;
+# el protocolo es el mismo, así que el código del productor/consumidor no cambia.
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command: >
+      redpanda start --smp 1 --memory 1G --overprovisioned --node-id 0
+      --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+    ports: ["19092:19092"]
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health"]
+      interval: 10s
+      retries: 10
+
+  console:
+    image: docker.redpanda.com/redpandadata/console:v2.7.2
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    ports: ["8080:8080"]
+    depends_on: [redpanda]
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Andes_Local_2026!"   # solo local; en Azure la clave vive en Key Vault
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+    ports: ["1433:1433"]

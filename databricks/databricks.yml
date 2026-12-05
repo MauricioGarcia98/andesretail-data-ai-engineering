@@ -1,0 +1,46 @@
+# Databricks Asset Bundle (ahora "Declarative Automation Bundles"): la infraestructura de Databricks
+# como CÓDIGO. Jobs, parámetros y permisos viven en el repo; GitHub Actions hace `bundle deploy`.
+# Por qué: si alguien crea un job a mano en la UI de prod, nadie sabe quién lo cambió ni cómo
+# recrearlo. Con el bundle, cada cambio pasa por un Pull Request revisado.
+bundle:
+  name: andesretail-lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catálogo de Unity Catalog (aislamiento dev/prod)
+  landing_path:
+    description: Contenedor landing en ADLS
+  eh_namespace:
+    description: Namespace de Event Hubs
+  sql_server:
+    description: Servidor Azure SQL
+  notify_email:
+    default: mauricio.alerts@example.com
+
+targets:
+  dev:
+    mode: development          # prefija recursos con [dev usuario] y pausa los schedules
+    default: true
+    workspace:
+      host: https://adb-REEMPLAZAR.azuredatabricks.net
+    variables:
+      catalog: andes_dev
+      landing_path: abfss://landing@stadesretaildev.dfs.core.windows.net
+      eh_namespace: evh-andesretail-dev
+      sql_server: sql-andesretail-dev.database.windows.net
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-REEMPLAZAR.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: andes_prod
+      landing_path: abfss://landing@stadesretaildev.dfs.core.windows.net
+      eh_namespace: evh-andesretail-dev
+      sql_server: sql-andesretail-dev.database.windows.net
+    # En el laboratorio prod y dev comparten fuentes (para no pagar dos veces); lo que se aísla es
+    # el DESTINO (catálogo). En una empresa real tendrías fuentes y workspaces separados.

@@ -1,0 +1,8 @@
+#cloud-config
+# Se ejecuta UNA vez cuando la VM nace: instala Docker y levanta Airflow con docker compose.
+package_update: true
+packages: [docker.io, docker-compose-v2, git]
+runcmd:
+  - usermod -aG docker andes
+  - git clone https://github.com/MauricioGarcia98/andesretail-data-ai-engineering.git /opt/andes
+  - cd /opt/andes/infra/airflow && echo "AIRFLOW_UID=50000" > .env && docker compose up -d

@@ -1,0 +1,39 @@
+version: 2
+models:
+  - name: fct_sales
+    description: Ventas unificadas tienda + online. Grano = línea de venta.
+    columns:
+      - name: sale_line_id
+        tests: [unique, not_null]        # INC-02: si llegan duplicados que escaparon al dedup, esto falla
+      - name: store_id
+        tests:
+          - relationships: {arguments: {to: ref('dim_store'), field: store_id}}
+      - name: sku
+        tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_product'), field: sku}}
+      - name: channel
+        tests:
+          - accepted_values: {arguments: {values: ['tienda', 'online']}}
+  - name: dim_product
+    columns:
+      - name: sku
+        tests: [unique, not_null]
+      - name: precio_lista_vigente
+        tests: [not_null]               # INC-01: precio nulo por cambio de columnas del proveedor
+  - name: dim_store
+    columns:
+      - name: store_id
+        tests: [unique, not_null]
+  - name: agg_daily_sales
+    description: Venta diaria por tienda/canal/categoría. Fuente del dashboard ejecutivo.
+  - name: stock_alerts
+    description: SKUs bajo mínimo con venta activa (para Operaciones, cada mañana).
+
+exposures:
+  - name: dashboard_ventas_ejecutivo
+    type: dashboard
+    maturity: high
+    owner: {name: Lucía Ferreyra (Gerente Comercial), email: lucia@andesretail.example}
+    depends_on: [ref('agg_daily_sales'), ref('stock_alerts')]
+    description: Si algo upstream se rompe, dbt muestra que este dashboard está afectado.
