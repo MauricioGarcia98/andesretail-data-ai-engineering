@@ -38,3 +38,13 @@ def log_run(job: str, status: str, rows: int = 0, error: str | None = None, star
         args={"run_id": RUN_ID, "job": job, "status": status, "rows": rows,
               "error": (error or "")[:900] or None, "started": started or datetime.now(UTC)},
     )
+
+
+def rows_from(query) -> int:
+    """Filas procesadas por un stream. En serverless (Spark Connect) el progreso puede traer
+    numInputRows en None o venir como objeto en vez de dict (P-17): se normaliza acá."""
+    total = 0
+    for p in query.recentProgress or []:
+        v = p.get("numInputRows") if isinstance(p, dict) else getattr(p, "numInputRows", None)
+        total += int(v or 0)
+    return total

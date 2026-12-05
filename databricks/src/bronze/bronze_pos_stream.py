@@ -52,7 +52,7 @@ try:
          .trigger(availableNow=True)
          .toTable(f"{CATALOG}.bronze.pos_events_raw"))
     q.awaitTermination()
-    rows = sum(p.get("numInputRows", 0) for p in q.recentProgress)
+    rows = rows_from(q)
     log_run("bronze_pos_stream", "SUCCESS", rows, started=started)
 except Exception as e:  # registrar y re-lanzar: el job tiene que quedar en rojo para que Airflow alerte
     log_run("bronze_pos_stream", "FAILED", 0, str(e), started)

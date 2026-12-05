@@ -30,3 +30,8 @@
 - **Qué estaba mal:** en cuentas Microsoft personales viene con prefijo `live.com#` (P-08).
 - **Cómo se detectó:** revisando la salida, no por un error.
 - **Aprendizaje:** validar los datos que alimentan alertas; una alerta mal configurada da falsa seguridad.
+
+### IA-06 · F3 · Supuesto sobre la API de progreso del stream
+- **Qué propuso:** `sum(p.get("numInputRows", 0) for p in q.recentProgress)`.
+- **Qué estaba mal:** en serverless el valor puede ser `None` (P-17). El código funcionaba en Spark clásico, no en el entorno real.
+- **Cómo se validó:** error real del job + lectura del output de la tarea.

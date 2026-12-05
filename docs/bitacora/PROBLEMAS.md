@@ -106,3 +106,10 @@
 - **Causa:** carga de 20.000 clientes con `executemany` = una ida y vuelta de red por fila, contra una base en **otra región** (Central US) desde Cloud Shell. Latencia × 20.000.
 - **Solución:** INSERT multi-fila en lotes de 300 (límite de 2.100 parámetros de SQL Server) + log de progreso.
 - **Lección para entrevista:** en cargas a bases remotas, el costo dominante es la latencia por viaje, no el volumen. Agrupar (batching) es la primera optimización.
+
+### P-17 · 2026-12-05 · F3 · `bronze_pos` escribe los datos y DESPUÉS falla: `TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'`
+- **Síntoma:** el job mostró `Rows written 3460` pero la tarea quedó "Waiting for retry" 📸 `docs/img/f3_11_streaming_bronze_reintento.png`. Error obtenido con `databricks jobs get-run-output <task_run_id>`.
+- **Causa:** el conteo de filas `sum(p.get("numInputRows", 0) ...)`. En compute serverless (Spark Connect) algunas entradas de `recentProgress` traen `numInputRows = None`: `get(..., 0)` solo aplica el default si la clave NO existe.
+- **Impacto real:** ninguno en datos (Delta + checkpoint ya habían confirmado las 3.459 ventas; el reintento no las duplica porque el checkpoint avanzó). Pero el job quedaba en rojo y `ops.pipeline_runs` registraba FAILED por un bug de observabilidad, no de datos.
+- **Solución:** `rows_from(query)` en `_common.py`, que normaliza `None` y objetos.
+- **Lección:** el código de métricas/logs también se rompe y también tiene que testearse; y `dict.get(k, default)` no protege contra valores `None`.

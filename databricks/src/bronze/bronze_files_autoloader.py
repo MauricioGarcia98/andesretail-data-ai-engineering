@@ -33,7 +33,7 @@ def ingest(name: str, fmt: str, path: str, table: str, extra: dict | None = None
     q = (df.writeStream.option("checkpointLocation", f"{CHECKPOINTS}/{name}")
          .option("mergeSchema", "true").trigger(availableNow=True).toTable(f"{CATALOG}.bronze.{table}"))
     q.awaitTermination()
-    return sum(p.get("numInputRows", 0) for p in q.recentProgress)
+    return rows_from(q)
 
 
 try:
