@@ -37,9 +37,7 @@ echo "▶ 1/9 Resource group $RG ($LOCATION)"
 az group create -n "$RG" -l "$LOCATION" --tags $TAGS -o none
 
 echo "▶ 2/9 Alerta de presupuesto (${BUDGET_USD} USD)"
-az consumption budget create --budget-name andesretail-budget --amount "$BUDGET_USD" --time-grain Monthly \
-  --start-date "$(date +%Y-%m-01)" --end-date "$(date -d '+1 year' +%Y-%m-01)" --resource-group "$RG" \
-  --category cost -o none 2>/dev/null || echo "  (crear la alerta desde el portal: Cost Management → Budgets)"
+echo "  → se crea al final con infra/azure/budget_guard.sh (avisos + borrado automático, ver P-01)"
 
 echo "▶ 3/9 Storage ADLS Gen2 $ST (contenedores landing y lakehouse)"
 # --hns true = Hierarchical Namespace → es lo que convierte un Blob Storage en Data Lake Gen2
@@ -156,4 +154,5 @@ DATABRICKS_HOST=https://$DBW_URL
 ACCESS_CONNECTOR_ID=$(az databricks access-connector show -n ac-andesretail -g "$RG" --query id -o tsv)
 AIRFLOW_URL=http://$(az vm show -d -g "$RG" -n "$VM" --query publicIps -o tsv):8080
 EOF
+RG="$RG" AMOUNT="$BUDGET_USD" bash infra/azure/budget_guard.sh
 echo "✅ Listo. Variables en .env.azure — siguiente paso: tutorial 05 (Databricks + Unity Catalog)."
