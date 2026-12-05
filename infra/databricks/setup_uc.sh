@@ -41,7 +41,7 @@ echo "▶ 4/7 Key Vault: rol para la app AzureDatabricks + secret scope andes-kv
 # 2ff814a6-... es el ID fijo de la aplicación "AzureDatabricks" en Entra ID (igual en todos los tenants)
 az role assignment create --assignee 2ff814a6-3304-4ab8-85cb-cd0e6f879c1d --role "Key Vault Secrets User" --scope "$KEYVAULT_ID" -o none
 databricks secrets list-scopes --output json | grep -q '"andes-kv"' || \
-databricks secrets create-scope andes-kv --json "{\"scope\":\"andes-kv\",\"scope_backend_type\":\"AZURE_KEYVAULT\",\"backend_azure_keyvault\":{\"resource_id\":\"$KEYVAULT_ID\",\"dns_name\":\"$KEYVAULT_URI\"}}"
+databricks secrets create-scope --json "{\"scope\":\"andes-kv\",\"scope_backend_type\":\"AZURE_KEYVAULT\",\"backend_azure_keyvault\":{\"resource_id\":\"$KEYVAULT_ID\",\"dns_name\":\"$KEYVAULT_URI\"}}"
 
 echo "▶ 5/7 SQL Warehouse serverless 2X-Small, auto-stop 10 min (para dbt, dashboards y el agente)"
 WH_ID=$(databricks warehouses list --output json | grep -B2 '"name":"wh-andes"' | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4 || true)

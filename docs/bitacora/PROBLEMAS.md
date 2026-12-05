@@ -71,3 +71,7 @@
 - **Causa:** el instalador oficial (`install.sh`) intenta escribir en `/usr/local/bin` con sudo; en Cloud Shell no hay sudo y falló en silencio. Con `set -e` el script cortó sin mensaje claro.
 - **Solución:** descargar el binario del release de GitHub a `~/bin` (sin sudo). Versión instalada: v1.30.0. Autenticación sin token: la CLI toma tu sesión de `az` (`databricks current-user me` devolvió tu usuario).
 - **Lección:** los instaladores "curl | sh" asumen permisos de administrador; en entornos administrados (Cloud Shell, Codespaces corporativos) conviene el binario directo.
+
+### P-11 · 2026-12-05 · F3 · `when --json flag is specified, no positional arguments are allowed`
+- **Causa:** en la CLI de Databricks, si pasás `--json`, todos los datos van en el JSON; el nombre del scope no puede ir además como argumento.
+- **Solución:** `databricks secrets create-scope --json '{"scope":"andes-kv", ...}'`. Pasos 1-3 (credencial, external locations, catálogos) ya habían quedado OK: el script es re-ejecutable.
