@@ -14,7 +14,7 @@ datasets = [
     {"name": "ds_ventas", "displayName": "Ventas por tienda, canal y categoría",
      "queryLines": [
          "SELECT a.sale_date, a.store_id, coalesce(s.nombre, 'Online') AS tienda, ",
-         "coalesce(s.provincia, 'Online') AS provincia, a.channel AS canal, a.categoria, ",
+         "coalesce(s.provincia, 'Online') AS provincia, coalesce(s.formato, 'online') AS formato, a.channel AS canal, a.categoria, ",
          "a.tickets, a.venta_neta, a.margen, a.devoluciones ",
          "FROM agg_daily_sales a LEFT JOIN dim_store s ON s.store_id = a.store_id"],
      "columns": [
@@ -25,11 +25,6 @@ datasets = [
          {"displayName": "Tickets", "description": "Comprobantes distintos", "expression": "SUM(`tickets`)"},
          {"displayName": "Ticket promedio", "description": "Venta neta / tickets",
           "expression": "SUM(`venta_neta`) / SUM(`tickets`)"}]},
-    {"name": "ds_horas", "displayName": "Ventas por hora",
-     "queryLines": [
-         "SELECT date_trunc('HOUR', f.sold_at) AS hora, f.channel AS canal, ",
-         "coalesce(s.provincia, 'Online') AS provincia, f.net_amount ",
-         "FROM fct_sales f LEFT JOIN dim_store s ON s.store_id = f.store_id"]},
     {"name": "ds_stock", "displayName": "Quiebres de stock (última foto del WMS)",
      "queryLines": [
          "SELECT st.fecha, s.nombre AS tienda, s.provincia, st.sku, st.descripcion, st.stock_unidades, ",
@@ -66,13 +61,13 @@ layout = [
                     "Venta neta = ventas − devoluciones. ¿Una pregunta que no está acá? Usá **Ask Genie** (arriba a la derecha)."], 0, 0, 12, 2),
     counter("kpi_venta", "ds_ventas", *V, "Venta neta", ARS, 0, 2),
     counter("kpi_margen", "ds_ventas", *M, "Margen %", PCT, 3, 2),
-    counter("kpi_tickets", "ds_ventas", "measure(Tickets)", "MEASURE(`Tickets`)", "Tickets",
-            {"type": "number", "abbreviation": "compact", "decimalPlaces": {"type": "max", "places": 1}}, 6, 2),
+    counter("kpi_tickets", "ds_ventas", "measure(Ticket promedio)", "MEASURE(`Ticket promedio`)", "Ticket promedio",
+            {"type": "number-currency", "currencyCode": "ARS", "decimalPlaces": {"type": "max", "places": 0}}, 6, 2),
     counter("kpi_riesgo", "ds_stock", "sum(venta_diaria_en_riesgo)", "SUM(`venta_diaria_en_riesgo`)",
             "Venta diaria en riesgo por quiebres", ARS, 9, 2),
     {"widget": {"name": "bar_categoria", "queries": q("ds_ventas", [("categoria", "`categoria`"), ("canal", "`canal`"), V]),
                 "spec": {"version": 3, "widgetType": "bar",
-                         "encodings": {"x": {"scale": {"type": "quantitative"}, "fields": [{"fieldName": V[0], "displayName": "Venta neta"}], "format": ARS},
+                         "encodings": {"x": {"fieldName": V[0], "scale": {"type": "quantitative"}, "displayName": "Venta neta", "format": ARS},
                                        "y": {"fieldName": "categoria", "scale": {"type": "categorical", "sort": {"by": "value"}}, "displayName": "Categoría"},
                                        "color": {"fieldName": "canal", "scale": {"type": "categorical",
                                                  "mappings": [{"value": "tienda", "color": "#1D425C"}, {"value": "online", "color": "#FFA600"}]}, "displayName": "Canal"}},
@@ -84,13 +79,11 @@ layout = [
                                        "y": {"fieldName": M[0], "scale": {"type": "quantitative"}, "displayName": "Margen %", "format": PCT}},
                          "frame": {"title": "Margen % por categoría (¿dónde se gana plata?)", "showTitle": True}}},
      "position": {"x": 6, "y": 5, "width": 6, "height": 6}},
-    {"widget": {"name": "line_horas", "queries": q("ds_horas", [("hourly(hora)", "DATE_TRUNC(\"HOUR\", `hora`)"), ("canal", "`canal`"), ("sum(net_amount)", "SUM(`net_amount`)")]),
-                "spec": {"version": 3, "widgetType": "line",
-                         "encodings": {"x": {"fieldName": "hourly(hora)", "scale": {"type": "temporal"}, "displayName": "Hora"},
-                                       "y": {"fieldName": "sum(net_amount)", "scale": {"type": "quantitative"}, "displayName": "Venta neta", "format": ARS},
-                                       "color": {"fieldName": "canal", "scale": {"type": "categorical",
-                                                 "mappings": [{"value": "tienda", "color": "#1D425C"}, {"value": "online", "color": "#FFA600"}]}, "displayName": "Canal"}},
-                         "frame": {"title": "Venta por hora (tienda vs. online)", "showTitle": True}}},
+    {"widget": {"name": "bar_formato", "queries": q("ds_ventas", [("formato", "`formato`"), V, ("measure(Ticket promedio)", "MEASURE(`Ticket promedio`)")]),
+                "spec": {"version": 3, "widgetType": "bar",
+                         "encodings": {"x": {"fieldName": "formato", "scale": {"type": "categorical", "sort": {"by": "custom-order", "orderedValues": ["hiper", "super", "express", "online"]}}, "displayName": "Formato"},
+                                       "y": {"fieldName": V[0], "scale": {"type": "quantitative"}, "displayName": "Venta neta", "format": ARS}},
+                         "frame": {"title": "Venta neta por formato de tienda", "showTitle": True}}},
      "position": {"x": 0, "y": 11, "width": 8, "height": 6}},
     {"widget": {"name": "pie_canal", "queries": q("ds_ventas", [("canal", "`canal`"), V]),
                 "spec": {"version": 3, "widgetType": "pie",
@@ -101,7 +94,7 @@ layout = [
      "position": {"x": 8, "y": 11, "width": 4, "height": 6}},
     {"widget": {"name": "bar_provincia", "queries": q("ds_ventas", [("provincia", "`provincia`"), V]),
                 "spec": {"version": 3, "widgetType": "bar",
-                         "encodings": {"x": {"scale": {"type": "quantitative"}, "fields": [{"fieldName": V[0], "displayName": "Venta neta"}], "format": ARS},
+                         "encodings": {"x": {"fieldName": V[0], "scale": {"type": "quantitative"}, "displayName": "Venta neta", "format": ARS},
                                        "y": {"fieldName": "provincia", "scale": {"type": "categorical", "sort": {"by": "value"}}, "displayName": "Provincia"}},
                          "frame": {"title": "Venta neta por provincia", "showTitle": True}}},
      "position": {"x": 0, "y": 17, "width": 5, "height": 8}},
@@ -127,8 +120,8 @@ def filtro(name, field, title, datasets_):
 
 
 filtros = [
-    {**filtro("f_canal", "canal", "Canal", ["ds_ventas", "ds_horas"]), "position": {"x": 0, "y": 0, "width": 2, "height": 2}},
-    {**filtro("f_provincia", "provincia", "Provincia", ["ds_ventas", "ds_horas", "ds_stock"]), "position": {"x": 0, "y": 2, "width": 2, "height": 2}},
+    {**filtro("f_canal", "canal", "Canal", ["ds_ventas"]), "position": {"x": 0, "y": 0, "width": 2, "height": 2}},
+    {**filtro("f_provincia", "provincia", "Provincia", ["ds_ventas", "ds_stock"]), "position": {"x": 0, "y": 2, "width": 2, "height": 2}},
 ]
 
 dashboard = {

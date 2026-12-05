@@ -5,7 +5,7 @@
    "displayName": "Ventas por tienda, canal y categoría",
    "queryLines": [
     "SELECT a.sale_date, a.store_id, coalesce(s.nombre, 'Online') AS tienda, ",
-    "coalesce(s.provincia, 'Online') AS provincia, a.channel AS canal, a.categoria, ",
+    "coalesce(s.provincia, 'Online') AS provincia, coalesce(s.formato, 'online') AS formato, a.channel AS canal, a.categoria, ",
     "a.tickets, a.venta_neta, a.margen, a.devoluciones ",
     "FROM agg_daily_sales a LEFT JOIN dim_store s ON s.store_id = a.store_id"
    ],
@@ -30,15 +30,6 @@
      "description": "Venta neta / tickets",
      "expression": "SUM(`venta_neta`) / SUM(`tickets`)"
     }
-   ]
-  },
-  {
-   "name": "ds_horas",
-   "displayName": "Ventas por hora",
-   "queryLines": [
-    "SELECT date_trunc('HOUR', f.sold_at) AS hora, f.channel AS canal, ",
-    "coalesce(s.provincia, 'Online') AS provincia, f.net_amount ",
-    "FROM fct_sales f LEFT JOIN dim_store s ON s.store_id = f.store_id"
    ]
   },
   {
@@ -183,8 +174,8 @@
          "datasetName": "ds_ventas",
          "fields": [
           {
-           "name": "measure(Tickets)",
-           "expression": "MEASURE(`Tickets`)"
+           "name": "measure(Ticket promedio)",
+           "expression": "MEASURE(`Ticket promedio`)"
           }
          ],
          "disaggregated": false
@@ -196,20 +187,20 @@
        "widgetType": "counter",
        "encodings": {
         "value": {
-         "fieldName": "measure(Tickets)",
-         "displayName": "Tickets",
+         "fieldName": "measure(Ticket promedio)",
+         "displayName": "Ticket promedio",
          "format": {
-          "type": "number",
-          "abbreviation": "compact",
+          "type": "number-currency",
+          "currencyCode": "ARS",
           "decimalPlaces": {
            "type": "max",
-           "places": 1
+           "places": 0
           }
          }
         }
        },
        "frame": {
-        "title": "Tickets",
+        "title": "Ticket promedio",
         "showTitle": true
        }
       }
@@ -301,15 +292,11 @@
        "widgetType": "bar",
        "encodings": {
         "x": {
+         "fieldName": "measure(Venta neta)",
          "scale": {
           "type": "quantitative"
          },
-         "fields": [
-          {
-           "fieldName": "measure(Venta neta)",
-           "displayName": "Venta neta"
-          }
-         ],
+         "displayName": "Venta neta",
          "format": {
           "type": "number-currency",
           "currencyCode": "ARS",
@@ -427,24 +414,24 @@
     },
     {
      "widget": {
-      "name": "line_horas",
+      "name": "bar_formato",
       "queries": [
        {
         "name": "main_query",
         "query": {
-         "datasetName": "ds_horas",
+         "datasetName": "ds_ventas",
          "fields": [
           {
-           "name": "hourly(hora)",
-           "expression": "DATE_TRUNC(\"HOUR\", `hora`)"
+           "name": "formato",
+           "expression": "`formato`"
           },
           {
-           "name": "canal",
-           "expression": "`canal`"
+           "name": "measure(Venta neta)",
+           "expression": "MEASURE(`Venta neta`)"
           },
           {
-           "name": "sum(net_amount)",
-           "expression": "SUM(`net_amount`)"
+           "name": "measure(Ticket promedio)",
+           "expression": "MEASURE(`Ticket promedio`)"
           }
          ],
          "disaggregated": false
@@ -453,17 +440,26 @@
       ],
       "spec": {
        "version": 3,
-       "widgetType": "line",
+       "widgetType": "bar",
        "encodings": {
         "x": {
-         "fieldName": "hourly(hora)",
+         "fieldName": "formato",
          "scale": {
-          "type": "temporal"
+          "type": "categorical",
+          "sort": {
+           "by": "custom-order",
+           "orderedValues": [
+            "hiper",
+            "super",
+            "express",
+            "online"
+           ]
+          }
          },
-         "displayName": "Hora"
+         "displayName": "Formato"
         },
         "y": {
-         "fieldName": "sum(net_amount)",
+         "fieldName": "measure(Venta neta)",
          "scale": {
           "type": "quantitative"
          },
@@ -477,27 +473,10 @@
            "places": 1
           }
          }
-        },
-        "color": {
-         "fieldName": "canal",
-         "scale": {
-          "type": "categorical",
-          "mappings": [
-           {
-            "value": "tienda",
-            "color": "#1D425C"
-           },
-           {
-            "value": "online",
-            "color": "#FFA600"
-           }
-          ]
-         },
-         "displayName": "Canal"
         }
        },
        "frame": {
-        "title": "Venta por hora (tienda vs. online)",
+        "title": "Venta neta por formato de tienda",
         "showTitle": true
        }
       }
@@ -609,15 +588,11 @@
        "widgetType": "bar",
        "encodings": {
         "x": {
+         "fieldName": "measure(Venta neta)",
          "scale": {
           "type": "quantitative"
          },
-         "fields": [
-          {
-           "fieldName": "measure(Venta neta)",
-           "displayName": "Venta neta"
-          }
-         ],
+         "displayName": "Venta neta",
          "format": {
           "type": "number-currency",
           "currencyCode": "ARS",
@@ -775,19 +750,6 @@
          ],
          "disaggregated": false
         }
-       },
-       {
-        "name": "ds_horas_canal",
-        "query": {
-         "datasetName": "ds_horas",
-         "fields": [
-          {
-           "name": "canal",
-           "expression": "`canal`"
-          }
-         ],
-         "disaggregated": false
-        }
        }
       ],
       "spec": {
@@ -799,11 +761,6 @@
           "fieldName": "canal",
           "displayName": "Canal",
           "queryName": "ds_ventas_canal"
-         },
-         {
-          "fieldName": "canal",
-          "displayName": "Canal",
-          "queryName": "ds_horas_canal"
          }
         ]
        },
@@ -838,19 +795,6 @@
         }
        },
        {
-        "name": "ds_horas_provincia",
-        "query": {
-         "datasetName": "ds_horas",
-         "fields": [
-          {
-           "name": "provincia",
-           "expression": "`provincia`"
-          }
-         ],
-         "disaggregated": false
-        }
-       },
-       {
         "name": "ds_stock_provincia",
         "query": {
          "datasetName": "ds_stock",
@@ -873,11 +817,6 @@
           "fieldName": "provincia",
           "displayName": "Provincia",
           "queryName": "ds_ventas_provincia"
-         },
-         {
-          "fieldName": "provincia",
-          "displayName": "Provincia",
-          "queryName": "ds_horas_provincia"
          },
          {
           "fieldName": "provincia",
