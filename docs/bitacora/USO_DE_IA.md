@@ -38,3 +38,26 @@
 
 ### IA-07 · F3 · El agente de IA del proyecto (no el asistente) se equivocó
 - Ver P-21. Distinción importante para la entrevista: acá el error es del **producto de IA que construimos**, no de la IA que ayudó a escribir código. Se trató igual: reproducir, corregir la herramienta, agregar caso de evaluación.
+
+### IA-08 · F5 · Un runbook escrito "de memoria" con una variable que no existía
+- **Qué pasó:** el runbook INC-04 lo redactó la IA y usaba `$KV`, cuando `.env.azure` define `KEYVAULT`. Nadie lo había ejecutado nunca.
+- **Cómo se detectó:** al seguirlo al pie de la letra en el simulacro: `--vault-name: expected one argument` (P-29).
+- **Regla que me quedo:** todo comando que escribe una IA en un runbook se ejecuta al menos una vez antes de darlo por bueno.
+
+### IA-09 · F5 · Un `and` de Python que cambió el significado de un parámetro
+- **Qué pasó:** al agregar `--drift v2`, la IA dejó `drift = a.drift and prv == "PRV03"`. En Python eso devuelve `True`, no `"v2"`, y el archivo salió con el drift viejo (P-30).
+- **Cómo se detectó:** mirando el CSV real en el portal antes de seguir. Se ve en la captura `f5_19`.
+- **Regla:** después de generar datos de prueba, abrir el dato real. No alcanza con que el script haya terminado sin error.
+
+### IA-10 · F7 · Link del dashboard con la ruta equivocada
+- **Qué pasó:** el script imprimía `/sql/dashboardsv3/<id>/published` (tomado de la guía) y en este workspace daba *Page not found*. La ruta que funciona es `/dashboardsv3/<id>/published`.
+- **Regla:** los links que genera la IA se abren antes de compartirlos.
+
+### IA-11 · F7 · Un gráfico técnicamente correcto pero engañoso
+- **Qué pasó:** la primera versión del dashboard tenía "venta por hora". Los datos eran reales, pero el simulador corrió en ráfagas durante 3 horas, así que la línea mostraba una caída que en el negocio nunca pasó.
+- **Decisión (mía, no de la IA):** sacarlo y reemplazarlo por "venta por formato de tienda". Que la IA proponga un gráfico no significa que cuente la verdad.
+
+### Cómo trabajé con IA en este proyecto (resumen honesto)
+- **La IA escribió:** la mayor parte del código inicial, los scripts de infraestructura, los diagramas como código y los borradores de la documentación.
+- **Yo decidí y verifiqué:** qué construir y por qué, el presupuesto, qué se borraba y cuándo. Ejecuté todo en Azure real y miré cada resultado (capturas). Cuando algo no cerraba, pedí la causa raíz en vez del parche.
+- **11 veces la IA se equivocó** (IA-01 a IA-11) y quedó registrado cómo se detectó. Ese registro vale tanto como el código: muestra que sé revisar lo que produce una IA.
