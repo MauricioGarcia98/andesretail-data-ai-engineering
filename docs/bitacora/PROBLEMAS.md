@@ -60,3 +60,8 @@
 - **Detección:** leyendo la salida del script (no hubo error: el sistema aceptó el valor). Un error silencioso es peor que uno ruidoso.
 - **Solución:** quitar el prefijo con `sed 's/.*#//'`, y corregir en caliente el Action Group y el presupuesto.
 - **Origen:** IA-05.
+
+### P-09 · 2026-12-05 · F3 · `.env.azure: line 5: ConnectionString: unbound variable`
+- **Causa:** el archivo de variables se generó sin comillas. Al hacer `source`, bash interpreta `$ConnectionString` como una variable (y las connection strings de Event Hubs traen `;`, que bash toma como fin de comando).
+- **Solución:** todos los valores entre comillas simples (`KEY='valor'`), que bash no interpreta. Se corrigió el archivo ya generado con `sed` y el generador del archivo en `deploy.sh`.
+- **Lección:** cualquier valor con caracteres especiales (`$ ; & #`) en archivos `.env` va entre comillas simples.

@@ -139,20 +139,21 @@ az network nsg rule update -g "$RG" --nsg-name "${VM}NSG" -n open-port-8080 --so
 
 cat > .env.azure <<EOF
 # Generado por deploy.sh — NO subir a git (.gitignore lo excluye)
-RG=$RG
-ADLS_ACCOUNT_URL=https://$ST.dfs.core.windows.net
-KAFKA_BOOTSTRAP=$EH_NS.servicebus.windows.net:9093
-KAFKA_SASL_USERNAME=\$ConnectionString
-KAFKA_SASL_PASSWORD=$EH_SEND
-SQL_URL=mssql+pymssql://$SQL_ADMIN:$SQL_PASS@$SQL_SRV.database.windows.net:1433/$SQL_DB
-KEYVAULT=$KV
-KEYVAULT_URI=https://$KV.vault.azure.net/
-KEYVAULT_ID=$KV_ID
-EH_NS=$EH_NS
-SQL_SRV=$SQL_SRV
-DATABRICKS_HOST=https://$DBW_URL
-ACCESS_CONNECTOR_ID=$(az databricks access-connector show -n ac-andesretail -g "$RG" --query id -o tsv)
-AIRFLOW_URL=http://$(az vm show -d -g "$RG" -n "$VM" --query publicIps -o tsv):8080
+# Valores entre comillas simples: las connection strings tienen ';' y '$' (P-09)
+RG='$RG'
+ADLS_ACCOUNT_URL='https://$ST.dfs.core.windows.net'
+KAFKA_BOOTSTRAP='$EH_NS.servicebus.windows.net:9093'
+KAFKA_SASL_USERNAME='\$ConnectionString'
+KAFKA_SASL_PASSWORD='$EH_SEND'
+SQL_URL='mssql+pymssql://$SQL_ADMIN:$SQL_PASS@$SQL_SRV.database.windows.net:1433/$SQL_DB'
+KEYVAULT='$KV'
+KEYVAULT_URI='https://$KV.vault.azure.net/'
+KEYVAULT_ID='$KV_ID'
+EH_NS='$EH_NS'
+SQL_SRV='$SQL_SRV'
+DATABRICKS_HOST='https://$DBW_URL'
+ACCESS_CONNECTOR_ID='$(az databricks access-connector show -n ac-andesretail -g "$RG" --query id -o tsv)'
+AIRFLOW_URL='http://$(az vm show -d -g "$RG" -n "$VM" --query publicIps -o tsv):8080'
 EOF
 RG="$RG" AMOUNT="$BUDGET_USD" bash infra/azure/budget_guard.sh
 echo "✅ Listo. Variables en .env.azure — siguiente paso: tutorial 05 (Databricks + Unity Catalog)."
