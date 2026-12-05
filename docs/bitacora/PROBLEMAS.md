@@ -196,3 +196,10 @@
 - **Causa:** el runbook usaba `$KV`, pero `.env.azure` define `KEYVAULT`. El runbook nunca se había ejecutado; se había escrito "de memoria".
 - **Solución:** `$KEYVAULT` en el runbook. Un runbook no está terminado hasta que alguien lo ejecuta en un incidente (o en un simulacro, como este).
 - **Otro hallazgo del simulacro:** Airflow y hasta la página de la corrida en Databricks solo dicen *"An unexpected error occurred"*. El error real (`SaslAuthenticationException: Invalid SASL PLAIN password`) está en la salida de la celda. Por eso el notebook guarda `str(e)` en `ops.job_runs`: es lo que lee el agente de IA, y por eso pudo diagnosticar sin entrar a la UI.
+
+### P-30 · 2026-12-05 · F5 · Simulacro INC-01 v2: el proveedor ahora manda `pvp` → 28 precios en cuarentena
+- **Contexto:** el alias del INC-01 original (`precio_lista_ars`) ya estaba en el código, así que repetirlo no probaba nada. Para un simulacro real: un drift que el código NO conoce (`--drift v2`, columna `pvp`).
+- **Tropiezo previo (mío):** el primer archivo salió con el drift viejo. En el generador, `a.drift and prv == "PRV03"` devuelve `True` en lugar de `"v2"`; en Python `and` devuelve el último operando evaluado. 📸 `f5_19`.
+- **Detección:** `andes_daily` → `batch_databricks` en rojo: *"Task silver_batch failed"*. 📸 `f5_21`
+- **Diagnóstico (runbook INC-01, SQL Editor):** cuarentena = `PRV03 · precio_nulo · 28` (📸 `f5_22`) y `_rescued_data = {"pvp":"2797.99",...}` (📸 `f5_23`). **Ningún dato perdido** y gold siguió mostrando el último precio bueno.
+- **Arreglo, en el orden del runbook:** 1) test que reproduce el caso, que falla primero (`docs/evidencia/inc01_v2_test_rojo_antes_del_fix.txt`); 2) `"pvp"` en `PRICE_ALIASES`; 3) 8/8 tests verdes; 4) deploy del bundle a prod; 5) reprocesar el día.

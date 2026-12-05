@@ -81,3 +81,12 @@ def test_merge_es_idempotente():
     assert "ROW_NUMBER()" in sql                                   # dedup del solapamiento
     assert incremental_query("dbo.orders", None).count("2000-01-01") == 0  # 2000-01-01 menos overlap
     assert (datetime(2000, 1, 1) - timedelta(minutes=10)).strftime("%Y") in incremental_query("dbo.orders", None)
+
+
+def test_inc01_v2_proveedor_manda_pvp(spark):
+    """Simulacro 2026-12-05: PRV03 vuelve a cambiar el layout y ahora manda `pvp`.
+    Escrito ANTES del arreglo: falla sin el alias (precio_nulo → cuarentena)."""
+    df = spark.createDataFrame([("SKU1", "x", 75.0, "2026-12-06", 120.0, "PRV03_2026-12-06.csv")],
+                               "sku string, descripcion string, costo double, vigencia_desde string, pvp double, _source_file string")
+    r = normalize_prices(df).collect()[0]
+    assert r.precio_lista == 120.0 and r.dq_reason is None

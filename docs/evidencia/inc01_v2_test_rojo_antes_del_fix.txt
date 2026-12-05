@@ -1,0 +1,8 @@
+>       assert r.precio_lista == 120.0 and r.dq_reason is None
+E       AssertionError: assert (None == 120.0)
+E        +  where None = Row(sku='SKU1', descripcion='x', precio_lista=None, costo=75.0, vigencia_desde=datetime.date(2026, 12, 6), _source_file='PRV03_2026-12-06.csv', proveedor_id='PRV03', dq_reason='precio_nulo').precio_lista
+
+tests/test_transforms.py:92: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_transforms.py::test_inc01_v2_proveedor_manda_pvp - Assertio...
+1 failed, 1 passed, 6 deselected in 8.62s

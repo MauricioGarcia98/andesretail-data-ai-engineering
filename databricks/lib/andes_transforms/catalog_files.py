@@ -15,7 +15,7 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
 PRICE_ALIASES = {
-    "precio_lista": ["precio_lista", "precio_lista_ars", "precio"],
+    "precio_lista": ["precio_lista", "precio_lista_ars", "precio", "pvp"],   # pvp: INC-01 v2 (2026-12-05)
     "costo": ["costo", "costo_ars"],
 }
 
