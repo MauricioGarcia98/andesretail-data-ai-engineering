@@ -113,3 +113,9 @@
 - **Impacto real:** ninguno en datos (Delta + checkpoint ya habían confirmado las 3.459 ventas; el reintento no las duplica porque el checkpoint avanzó). Pero el job quedaba en rojo y `ops.pipeline_runs` registraba FAILED por un bug de observabilidad, no de datos.
 - **Solución:** `rows_from(query)` en `_common.py`, que normaliza `None` y objetos.
 - **Lección:** el código de métricas/logs también se rompe y también tiene que testearse; y `dict.get(k, default)` no protege contra valores `None`.
+
+### P-18 · 2026-12-05 · F3 · `silver_pos` registra 0 filas aunque escribió 3.459
+- **Detección:** consulta a `ops.pipeline_runs` vs conteo real (`silver.pos_sales_lines = 3459`). 📸 `docs/img/f3_12_conteos_y_ops_pipeline_runs.png`
+- **Causa:** el contador era un `dict` local modificado dentro de `foreachBatch`. En serverless (Spark Connect) la función corre en el servidor, no en el proceso del notebook: el dict local nunca cambia.
+- **Solución:** contar en las tablas destino lo escrito desde el inicio de la corrida (`ingest_ts >= started`).
+- **Observación relacionada (no es bug):** `bronze_ecommerce_jdbc` leyó 20.300 filas en las dos corridas. Todo el seed tenía menos de 10 minutos, y el **solapamiento** de 10 min del watermark lo vuelve a traer. Silver quedó bien (300 pedidos) porque el MERGE es idempotente: es exactamente el escenario para el que existe.

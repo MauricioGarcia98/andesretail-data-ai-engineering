@@ -26,7 +26,6 @@ spark.sql(f"""CREATE TABLE IF NOT EXISTS {TARGET} (
 # hace que Databricks lea menos archivos. Reemplaza al PARTITION BY + ZORDER clásico.
 
 stream = dedup_stream(parse_pos(spark.readStream.table(f"{CATALOG}.bronze.pos_events_raw")))
-counts = {"ok": 0, "bad": 0}
 
 
 def write_batch(df, batch_id):
@@ -36,17 +35,19 @@ def write_batch(df, batch_id):
     df.sparkSession.sql(f"""MERGE INTO {TARGET} t USING batch_ok s ON t.event_id = s.event_id
                            WHEN NOT MATCHED THEN INSERT *""")
     bad.write.mode("append").option("mergeSchema", "true").saveAsTable(QUAR)
-    counts["ok"] += ok.count()
-    counts["bad"] += bad.count()
 
 
 try:
     q = (stream.writeStream.foreachBatch(write_batch)
          .option("checkpointLocation", f"{CHECKPOINTS}/silver_pos").trigger(availableNow=True).start())
     q.awaitTermination()
-    log_run("silver_pos", "SUCCESS", counts["ok"], started=started)
-    if counts["bad"]:
-        print(f"⚠️ {counts['bad']} filas a cuarentena — revisar {QUAR}")
+    # En serverless, foreachBatch corre del lado del servidor: modificar un dict local NO funciona
+    # (siempre daba 0 → P-18). Se cuenta en las tablas lo escrito en esta corrida.
+    ok_n = spark.table(TARGET).filter(f"ingest_ts >= '{started:%Y-%m-%d %H:%M:%S}'").count()
+    bad_n = spark.table(QUAR).filter(f"ingest_ts >= '{started:%Y-%m-%d %H:%M:%S}'").count() if spark.catalog.tableExists(QUAR) else 0
+    log_run("silver_pos", "SUCCESS", ok_n, started=started)
+    if bad_n:
+        print(f"⚠️ {bad_n} filas a cuarentena — revisar {QUAR}")
 except Exception as e:
     log_run("silver_pos", "FAILED", 0, str(e), started)
     raise
