@@ -32,6 +32,7 @@ TAGS="proyecto=andesretail-lab duenio=mauricio vence=$(date -d '+14 days' +%F)"
 BUDGET_USD="${BUDGET_USD:-10}"
 
 echo "▶ 1/9 Resource group $RG ($LOCATION)"
+# Todos los "create" que no son re-ejecutables van con "show || create" (P-05).
 # Un resource group = una "carpeta" con todo el proyecto. Borrarlo borra todo → cero sorpresas en la factura.
 az group create -n "$RG" -l "$LOCATION" --tags $TAGS -o none
 
@@ -86,7 +87,7 @@ az sql db create -n "$SQL_DB" -s "$SQL_SRV" -g "$RG" --edition GeneralPurpose --
 az sql server firewall-rule create -s "$SQL_SRV" -g "$RG" -n AllowAzure --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0 -o none
 
 echo "▶ 6/9 Key Vault $KV (todos los secretos)"
-az keyvault create -n "$KV" -g "$RG" -l "$LOCATION" --enable-rbac-authorization true --tags $TAGS -o none
+az keyvault show -n "$KV" -o none 2>/dev/null || az keyvault create -n "$KV" -g "$RG" -l "$LOCATION" --enable-rbac-authorization true --tags $TAGS -o none
 KV_ID=$(az keyvault show -n "$KV" --query id -o tsv)
 az role assignment create --assignee "$ME" --role "Key Vault Secrets Officer" --scope "$KV_ID" -o none
 sleep 30  # los roles tardan en propagarse; sin esta espera el próximo comando da 403
@@ -100,18 +101,18 @@ az keyvault secret set --vault-name "$KV" -n sql-reader-password --value "$SQL_P
 
 echo "▶ 7/9 Databricks workspace $DBW (tier trial = Premium 14 días con DBUs gratis)"
 az extension add -n databricks -y -o none 2>/dev/null || true
-az databricks workspace create -n "$DBW" -g "$RG" -l "$LOCATION" --sku trial --tags $TAGS -o none
+az databricks workspace show -n "$DBW" -g "$RG" -o none 2>/dev/null || az databricks workspace create -n "$DBW" -g "$RG" -l "$LOCATION" --sku trial --tags $TAGS -o none
 DBW_URL=$(az databricks workspace show -n "$DBW" -g "$RG" --query workspaceUrl -o tsv)
 
 echo "▶ 8/9 Access Connector (identidad de Databricks para leer ADLS sin claves)"
-az databricks access-connector create -n ac-andesretail -g "$RG" -l "$LOCATION" --identity-type SystemAssigned -o none
+az databricks access-connector show -n ac-andesretail -g "$RG" -o none 2>/dev/null || az databricks access-connector create -n ac-andesretail -g "$RG" -l "$LOCATION" --identity-type SystemAssigned -o none
 AC_PRINCIPAL=$(az databricks access-connector show -n ac-andesretail -g "$RG" --query identity.principalId -o tsv)
 az role assignment create --assignee-object-id "$AC_PRINCIPAL" --assignee-principal-type ServicePrincipal \
   --role "Storage Blob Data Contributor" --scope "$ST_ID" -o none
 
 echo "▶ 9/9 VM para Airflow $VM (B2ms, 8 GB; se apaga sola a las 23:59)"
 # Por qué una VM: Azure dejó de permitir crear Airflow administrado en Data Factory desde el 1/1/2026.
-az vm create -n "$VM" -g "$RG" -l "$LOCATION" --image Ubuntu2404 --size Standard_B2ms \
+az vm show -n "$VM" -g "$RG" -o none 2>/dev/null || az vm create -n "$VM" -g "$RG" -l "$LOCATION" --image Ubuntu2404 --size Standard_B2ms \
   --admin-username andes --generate-ssh-keys --assign-identity --public-ip-sku Standard \
   --custom-data infra/azure/cloud-init-airflow.yaml --tags $TAGS -o none
 az vm auto-shutdown -g "$RG" -n "$VM" --time 0259 -o none   # 02:59 UTC = 23:59 ART

@@ -37,3 +37,8 @@
 - **Solución:** usar `--authorization-rule-name` en `deploy.sh`, en el script de caos de INC-04 y en el runbook.
 - **Verificación previa agregada:** antes de re-ejecutar, se revisaron con `--help` los parámetros de los pasos que faltaban (Key Vault, VM, roles) para no descubrirlos de a uno.
 - **Lección:** cuando un script falla repetidamente por la CLI, conviene validar todos los comandos pendientes con `--help` en lugar de corregir de a un error por corrida.
+
+### P-05 · 2026-12-05 · F3 · `The specified vault: kv-andesretail-17202 already exists`
+- **Causa:** a diferencia de `az group create` o `az storage account create`, `az keyvault create` (y la creación de workspace, access connector y VM) **no es re-ejecutable**: si el recurso existe, falla.
+- **Solución:** patrón `az X show ... || az X create ...` en esos pasos → el script se vuelve idempotente y se puede correr las veces que haga falta.
+- **🎤 Entrevista:** idempotencia no es solo para pipelines de datos: también para scripts de infraestructura. Por eso en empresas se usa Terraform/Bicep (comparan el estado deseado con el real).
