@@ -189,3 +189,10 @@
 - **Por qué no se veía antes:** en dev nadie miraba la frescura; y en los reportes diarios 3 horas no cambian el día... salvo los pedidos entre 21:00 y 00:00, que caían en el día siguiente. **Bug latente de ventas por día.**
 - **Solución:** no somos dueños de la app de e-commerce → el contrato se documenta y silver normaliza a UTC (`to_utc_timestamp(col, 'America/Argentina/Buenos_Aires')`) para pedidos y reseñas. Bronze y el watermark quedan en la convención de origen (comparar peras con peras). Migración única para lo ya cargado: `databricks/migrations/2026_12_05_p28_orders_utc.sql`.
 - **Lección:** toda columna de fecha de una fuente necesita respuesta a "¿en qué zona horaria está?". Si la fuente no la guarda, se decide UNA vez en la capa silver y se escribe.
+
+### P-29 · 2026-12-05 · F5 · INC-04 provocado: el comando del runbook falló por una variable vacía
+- **Contexto:** INC-04 provocado de verdad (clave rotada desde el portal). Airflow en rojo; el agente de IA diagnosticó bien y citó el runbook.
+- **Síntoma:** al seguir el paso 5 del runbook al pie de la letra: `argument --vault-name: expected one argument`. 📸 `docs/img/f5_12_inc04_runbook_variable_vacia.png`
+- **Causa:** el runbook usaba `$KV`, pero `.env.azure` define `KEYVAULT`. El runbook nunca se había ejecutado; se había escrito "de memoria".
+- **Solución:** `$KEYVAULT` en el runbook. Un runbook no está terminado hasta que alguien lo ejecuta en un incidente (o en un simulacro, como este).
+- **Otro hallazgo del simulacro:** Airflow y hasta la página de la corrida en Databricks solo dicen *"An unexpected error occurred"*. El error real (`SaslAuthenticationException: Invalid SASL PLAIN password`) está en la salida de la celda. Por eso el notebook guarda `str(e)` en `ops.job_runs`: es lo que lee el agente de IA, y por eso pudo diagnosticar sin entrar a la UI.

@@ -28,7 +28,7 @@ Alguien (o una política de seguridad) rotó la clave, pero no se actualizó el 
 ```bash
 CONN=$(az eventhubs namespace authorization-rule keys list -g rg-andesretail-lab \
   --namespace-name $EH_NS --authorization-rule-name databricks-listen --query primaryConnectionString -o tsv)
-az keyvault secret set --vault-name $KV --name eventhubs-listen-connection-string --value "$CONN"
+az keyvault secret set --vault-name $KEYVAULT --name eventhubs-listen-connection-string --value "$CONN"
 ```
 Databricks lee el secreto en cada corrida (secret scope respaldado por Key Vault) → **no hay que redeployar**. Re-ejecutar el job: el checkpoint retoma desde el último offset, sin pérdida ni duplicados.
 

@@ -89,3 +89,21 @@
 **Camino A (portal/UI):** Airflow → DAG `andes_daily` → botón **Trigger** → vista de grafo; cada caja abre su log. Databricks → Jobs & Pipelines → `andes_daily_batch` → la corrida lanzada por Airflow.
 **Evidencia:** 📸 `f3_20` (JWT) → `f3_21` (`ds`) → `f3_22` (conexión vacía) → `f3_23` (deferred) → `f3_24` (dbt rc=2) → `f3_25` (3 h de desfase) → `f3_26` (todo verde) → `f3_27` (historial: 6 rojas, 1 verde). GIF: `andesretail_f3_airflow_andes_daily_verde.gif`.
 **Costo de llegar acá:** 7 corridas, 7 problemas (P-22 a P-28). Ninguno era "de Airflow" en sentido estricto: secretos, permisos, entorno, datos y zonas horarias.
+
+## A-010 · 2026-12-05 · Simulacro INC-04: credencial de Event Hubs rotada (de punta a punta)
+**Objetivo:** probar detección → diagnóstico con IA → arreglo → recuperación, en prod y con evidencia.
+
+| Paso | Camino A (portal / UI) | Camino B (código) | 📸 |
+|---|---|---|---|
+| 1. Provocar | Portal → Resource groups → `rg-andesretail-lab` → `evh-andesretail-*` → **Settings › Shared access policies** → `databricks-listen` → **Regenerate primary key** → **Yes** | `bash scripts/chaos/inc04_rotate_eventhubs_key.sh` | f5_01 a f5_05 |
+| 2. Detectar | Airflow → `andes_pos_15min` → **Trigger** → la tarea queda *up_for_retry* | `airflow dags trigger andes_pos_15min` | f5_06 a f5_08 |
+| 3. Ver el error real | En el log de Airflow, link "View run status" → Databricks → tarea `bronze_pos` → bajar hasta la celda en rojo | `databricks jobs get-run <run_id>` | f5_09, f5_10 |
+| 4. Diagnosticar con IA | — | `cd ai && python -m ops_agent.agent "El streaming de ventas POS de prod está en rojo..."` → usó `failed_runs` + `runbook("SaslAuthentication")` → INC-04 | f5_11 |
+| 5. Arreglar | Key Vault → Secrets → `eventhubs-listen-connection-string` → **+ New Version** (pegando la *Primary connection string* de la política) | `CONN=$(az eventhubs namespace authorization-rule keys list ... --query primaryConnectionString -o tsv)` + `az keyvault secret set --vault-name $KEYVAULT ...` (el valor nunca se muestra en pantalla) | f5_12 a f5_14 |
+| 6. Verificar | Airflow → intento 1 ✗ → intento 2 ✓, sin redeploy | — | f5_15 |
+| 7. Dejar como estaba | Airflow → toggle del DAG → pausado (si no, corre cada 15 min y gasta) | `airflow dags pause andes_pos_15min` | — |
+
+**Tiempo de punta a punta:** ~15 min (detección 3 min, diagnóstico IA 40 s, arreglo 1 min, recuperación 7 min).
+**Pérdida de datos:** ninguna. Event Hubs retiene 7 días y el checkpoint retomó desde el último offset.
+**GIFs:** `andesretail_inc04_1_rotacion_clave_portal.gif`, `andesretail_inc04_2_airflow_rojo_y_error_real_databricks.gif`, `andesretail_inc04_3_fix_keyvault_y_recuperacion.gif`.
+**Cómo deshacer:** no aplica (el estado final es el sano). **Costo:** ~2 corridas serverless extra (centavos).
