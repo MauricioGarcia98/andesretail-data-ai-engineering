@@ -55,7 +55,7 @@
 - **Origen:** error de la IA (IA-04), detectado al revisar el script antes de que llegara a ejecutarse.
 
 ### P-08 · 2026-12-05 · F3 · El mail de los avisos salió como `live.com#...@gmail.com`
-- **Síntoma:** el guardián de costos mostró `mails a live.com#nahu98garcia@gmail.com`.
+- **Síntoma:** el guardián de costos mostró `mails a live.com#<mi-mail>@gmail.com`.
 - **Causa:** con una cuenta Microsoft personal (no corporativa), `az account show --query user.name` devuelve el nombre de usuario "invitado" con el prefijo `live.com#`. Ese texto no es un mail válido → los avisos no llegarían.
 - **Detección:** leyendo la salida del script (no hubo error: el sistema aceptó el valor). Un error silencioso es peor que uno ruidoso.
 - **Solución:** quitar el prefijo con `sed 's/.*#//'`, y corregir en caliente el Action Group y el presupuesto.
