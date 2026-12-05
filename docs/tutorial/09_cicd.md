@@ -19,6 +19,6 @@ rama fix/xxx ─► Pull Request ─► ci.yml (lint + tests + pipeline local + 
 1. *Settings → Branches → Add rule* para `main`: **Require status checks** (`ci / test`) + **Require PR**.
 2. Cargá los secrets (*Settings → Secrets and variables → Actions*).
 3. Hacé un cambio chico en una rama → PR → mirá CI en verde → merge → aprobá prod.
-📸 *PR con el check `ci / test` en verde.* 📸 *Workflow deploy esperando aprobación para prod.*
+> En este laboratorio el deploy a prod se hizo desde Cloud Shell con `bash infra/databricks/deploy_bundle.sh prod` (mismo comando que corre el workflow). Evidencia: `docs/evidencia/inc01_v2_test_rojo_antes_del_fix.txt` → `..._tests_verdes_despues_del_fix.txt` y el deploy en A-011.
 
 💥 `Error: default auth: cannot configure default credentials` → faltan los secrets o están mal nombrados.

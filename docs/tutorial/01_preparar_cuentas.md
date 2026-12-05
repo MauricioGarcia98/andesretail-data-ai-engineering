@@ -34,7 +34,8 @@ sudo apt-get update && sudo apt-get install -y openjdk-17-jre-headless
 1. portal.azure.com → **Subscriptions** → verificá que la tuya diga *Pay-As-You-Go* (el trial de Databricks **no funciona** con suscripciones "Free Trial").
 2. **Cost Management → Budgets → Add**: 10 USD/mes, alertas al 50%, 80% y 100% a tu mail.
 
-📸 *Captura del portal (Budgets) — se agrega al ejecutar el laboratorio en Azure.*
+![Presupuesto tope-10usd en el portal](../img/f6_02_portal_budget_tope_10usd.png)
+*Portal → Resource group → Cost Management → Budgets: `tope-10usd` (alertas 50/80/100 % y borrado automático).*
 
 💰 **Costo del laboratorio completo** (2-3 días de uso con todo apagado de noche): **≈ 3–6 USD** (Event Hubs ~0,72/día, VM ~0,08/h con auto-apagado, storage centavos, Azure SQL gratis, Databricks con DBUs del trial).
 

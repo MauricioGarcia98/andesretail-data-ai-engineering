@@ -17,7 +17,8 @@ Luego **External locations → Create**:
 Botón **Test connection** → todo en verde.
 💥 `PERMISSION_DENIED: ... does not have READ FILES` → el Access Connector no tiene el rol en el storage (bloque 8 de deploy.sh) o falta esperar la propagación.
 
-📸 *External location `landing` con Test connection OK.*
+![Catálogo andes_prod en Unity Catalog](../img/f6_04_databricks_catalogo_andes_prod.png)
+*Catalog Explorer → `andes_prod`: esquemas bronze / silver / gold / ops creados por `andes_setup`.*
 
 ## Paso 3 · Catálogos dev y prod
 SQL Editor:

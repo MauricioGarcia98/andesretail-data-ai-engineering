@@ -29,3 +29,13 @@ Capturas reales en el capítulo 03: el DAG falla en `chequeo_cuarentena` con 5.4
 
 ## Guion sugerido para el video (incidente en vivo)
 1. Dashboard OK → 2. `inc04_rotate_eventhubs_key.sh` → 3. Airflow en rojo + alerta → 4. Preguntarle al agente *"¿qué falló?"* → 5. Diagnóstico con el runbook → 6. Actualizar Key Vault → 7. Re-ejecutar: el checkpoint retoma sin perder ventas → 8. Mostrar que `count(*) = count(DISTINCT event_id)`.
+
+---
+## Simulacros reales en producción (5-dic-2026)
+
+| Incidente | Qué se hizo | Evidencia |
+|---|---|---|
+| **INC-04** credencial rotada | Clave regenerada desde el portal → Airflow rojo → el agente IA lo diagnostica → secreto nuevo en Key Vault → recupera sin redeploy ni pérdida | ![](../gifs/inc04_credencial_rotada.gif) · `REGISTRO_ACCIONES.md` A-010 · P-29 |
+| **INC-01 v2** el proveedor manda `pvp` | Cuarentena (28 filas, 0 perdidas) → diagnóstico en SQL Editor → test rojo → alias → 8/8 verdes → deploy prod → reproceso | ![](../gifs/inc01_proveedor_cambia_columna.gif) · A-011 · P-30 |
+
+Lo más valioso de los simulacros fue lo que **no** estaba previsto: un runbook con una variable mal escrita (P-29), un bug propio en el generador (P-30) y que tanto Airflow como la UI de Databricks esconden el error real detrás de *"unexpected error"*.

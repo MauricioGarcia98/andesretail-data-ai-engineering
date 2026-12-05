@@ -1,6 +1,6 @@
 # 04 · Infraestructura en Azure
 
-> 📸 Las capturas del portal de este capítulo se toman al ejecutar el laboratorio en tu suscripción (quedan marcadas con 📸).
+> 📸 Todas las capturas de este capítulo son reales (5-dic-2026). Los datos personales están tapados.
 
 ## Qué se crea y por qué (todo dentro de un único resource group)
 | Recurso | Nombre | Para qué | 💰 |
@@ -43,7 +43,8 @@ Al final se genera `.env.azure` con las conexiones. ⚠️ **Nunca** lo subas a 
 | `QuotaExceeded ... standardBSFamily` | tu suscripción no tiene cuota para B2ms en esa región | `LOCATION=eastus bash ...` o pedir aumento de cuota |
 | `az databricks: command not found` | falta la extensión | `az extension add -n databricks` |
 
-📸 *Resource group con los 8 recursos creados.*
+![Resource group con 16 recursos y tags](../img/f6_01_portal_rg_16_recursos_con_tags.png)
+*Resource group con todos los recursos creados por `deploy.sh` + `budget_guard.sh`, todos con tags `proyecto`, `dueño` y `vence`.*
 
 ## Paso 3 · Conectar tu Codespace a Azure
 ```bash
@@ -66,5 +67,8 @@ python -m andes_gen run --hours 3 --tps 2         # ventas POS + pedidos en loop
 ```
 💥 `SaslAuthenticationException` desde el generador → `KAFKA_SASL_PASSWORD` debe ser la connection string de **generator-send** completa (empieza con `Endpoint=sb://`), y el usuario literal `$ConnectionString`.
 
-📸 *Event Hubs → pos-sales → Metrics: Incoming Messages subiendo.*
-📸 *Storage → landing → proveedores/precios/<fecha>/ con los 7 CSV.*
+![Políticas SAS de Event Hubs](../img/f5_02_inc04_eventhubs_politicas_sas.png)
+*Event Hubs → Shared access policies: una política por uso (Manage / Send / Listen). Mínimo privilegio.*
+![Contenedores del storage](../img/f6_08_portal_storage_containers.png)
+![CSV de un proveedor abierto en el portal](../img/f5_20_inc01_storage_csv_con_pvp.png)
+*Storage browser → `landing` → `proveedores/precios/<fecha>/` → abrir un CSV con **Edit** para ver las columnas.*

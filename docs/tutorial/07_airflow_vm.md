@@ -32,8 +32,10 @@ Admin → **Variables**: `andes_catalog=andes_prod`, `dbt_target=prod`, `databri
 
 ## Paso 3 · Activar los DAGs
 Encendé `andes_pos_15min` y `andes_daily`. Disparo manual de `andes_daily` para probar.
-📸 *Grid de andes_pos_15min con corridas cada 15 minutos.*
-📸 *andes_daily en verde: esperar_stock_wms → batch_databricks → dbt_source_freshness → dbt_build → resumen.*
+![Intento 1 rojo, intento 2 verde](../img/f5_15_inc04_airflow_recuperado.png)
+*`andes_pos_15min` durante el simulacro INC-04: intento 1 ✗, intento 2 ✓.*
+![andes_daily 5/5 en verde](../img/f3_26_airflow_andes_daily_verde.png)
+*`andes_daily` en verde, después de 7 corridas y 7 problemas (P-22 a P-28). Mirá el GIF `docs/gifs/airflow_7_corridas_hasta_verde.gif`.*
 
 💥 **Errores comunes**
 | Mensaje | Causa | Solución |

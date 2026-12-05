@@ -20,3 +20,9 @@ Verificá a los 15 min en el portal:
 
 ## Qué queda como evidencia
 El repo: código, tests, CI, runbooks, ADRs, tutorial y capturas. 🎤 *"¿Dónde está corriendo?"* → "Lo ejecuté en Azure, lo documenté y lo borré para no generar costos; el despliegue completo es un script de 15 minutos."
+
+---
+## Cómo quedó en la ejecución real
+![Antes de borrar: costo informado](../img/f7_10_costo_final_antes_de_borrar.png)
+![El portal lista 18 recursos (incluye ocultos)](../img/f7_11_teardown_18_recursos.png)
+![Borrado en curso](../img/f7_13_teardown_en_curso.png)

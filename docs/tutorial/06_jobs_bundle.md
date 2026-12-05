@@ -31,8 +31,9 @@ Qué mirar en **Workflows → Job runs**: duración, filas, y el notebook de cad
 SELECT job, status, rows_written, finished_at FROM andes_dev.ops.pipeline_runs ORDER BY finished_at DESC;
 SELECT count(*), count(DISTINCT event_id) FROM andes_dev.silver.pos_sales_lines;   -- deben ser iguales
 ```
-📸 *Job run de andes_streaming_15min en verde con las dos tareas.*
-📸 *Catalog Explorer → andes_dev.silver.pos_sales_lines → Lineage.*
+![Jobs desplegados en dev y prod](../img/f6_06_databricks_jobs_dev_y_prod.png)
+*Jobs & Pipelines: el mismo bundle desplegado dos veces (prefijo `[dev ...]` y prod), con su historial de corridas.*
+![Linaje automático de fct_sales](../img/f3_16_linaje_fct_sales.png)
 
 💥 **Errores comunes del streaming desde Event Hubs**
 | Mensaje | Causa | Solución |
@@ -52,4 +53,4 @@ export DBT_PROFILES_DIR=. DATABRICKS_HOST DATABRICKS_TOKEN DATABRICKS_HTTP_PATH
 dbt build --target dev
 ```
 Ahora se construye también `review_sentiment` (habilitado solo en Databricks).
-📸 *Catalog Explorer → andes_dev.gold.fct_sales.*
+![Gold con 7 tablas](../img/f6_05_databricks_gold_7_tablas.png)
