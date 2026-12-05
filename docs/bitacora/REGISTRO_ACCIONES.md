@@ -120,3 +120,10 @@
 
 **Nota honesta:** en esa corrida, `dbt_source_freshness` quedó en rojo por OTRA razón, y era la correcta: el simulador de tiendas llevaba horas apagado, así que POS y pedidos estaban de verdad viejos (> 2 h). Freshness está para eso. No lo "arreglé" apagando el control; queda documentado.
 **GIF publicable (enmascarado):** `docs/gifs/inc01_proveedor_cambia_columna.gif`. **Costo:** 2 corridas batch serverless + warehouse 2X-Small unos minutos (centavos).
+
+## A-012 · 2026-12-05 · Dashboard AI/BI "Ventas y quiebres" + Genie sobre gold de prod
+**Camino B (código):** `bash dashboards/deploy_dashboard.sh andes_prod`. Genera el JSON (`dashboards/generar_dashboard.py`), **prueba cada dataset contra el warehouse** (si alguno falla o viene vacío, no despliega), crea o actualiza el dashboard y lo publica. Es idempotente: si ya existe, lo actualiza sin cambiar el link.
+**Camino A (UI):** Databricks → Dashboards → Create dashboard → Data: `agg_daily_sales` + `dim_store` / `stock_alerts` → Canvas: 4 counters, 4 barras/torta, 1 tabla → Publish. Genie: botón ✨ "Ask Genie" en cualquier widget.
+**Iteración real (por qué hubo v2):** en la v1 el counter de Tickets no renderizaba (formato `number` con abreviación) y la línea "venta por hora" dibujaba una recta engañosa, porque el simulador corrió en ráfagas en 3 horas. Una regla que me llevo: si el dato no cuenta una historia honesta, el gráfico no va. Lo reemplacé por "venta por formato de tienda". 📸 `f7_00` → `f7_01`.
+**Hallazgos de negocio que muestra:** Frescos vende más pero con ~20 % de margen; Perfumería tiene el mejor margen (38 %); e-commerce ya es el "formato" más grande; 82 quiebres de stock con ARS 189 mil/día en riesgo.
+**Costo:** warehouse 2X-Small mientras se consulta (auto-stop 10 min).
