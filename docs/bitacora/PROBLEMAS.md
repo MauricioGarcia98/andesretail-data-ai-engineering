@@ -100,3 +100,9 @@
 - **Diagnóstico:** el código 40613 = base no disponible temporalmente (pausada / despertando / failover). Es transitorio.
 - **Solución:** `SqlSink._wait_until_online()`: hasta 6 intentos con 20 s de espera, SOLO para el error 40613; cualquier otro error falla de inmediato.
 - **Valor para el portafolio:** el runbook INC-06 se escribió antes de que pasara; acá ocurrió de verdad y el runbook sirvió. Es la mejor historia para "contame un incidente".
+
+### P-16 · 2026-12-05 · F3 · `seed` tarda una eternidad sin mostrar nada
+- **Síntoma:** después de que la base despertó, el comando quedó minutos sin salida.
+- **Causa:** carga de 20.000 clientes con `executemany` = una ida y vuelta de red por fila, contra una base en **otra región** (Central US) desde Cloud Shell. Latencia × 20.000.
+- **Solución:** INSERT multi-fila en lotes de 300 (límite de 2.100 parámetros de SQL Server) + log de progreso.
+- **Lección para entrevista:** en cargas a bases remotas, el costo dominante es la latencia por viaje, no el volumen. Agrupar (batching) es la primera optimización.

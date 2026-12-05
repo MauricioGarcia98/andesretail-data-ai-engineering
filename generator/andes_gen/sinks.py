@@ -142,8 +142,17 @@ class SqlSink:
         with self.engine.begin() as c:
             if c.execute(text("SELECT COUNT(*) FROM dbo.customers")).scalar():
                 return
-            c.execute(text("INSERT INTO dbo.customers (customer_id,nombre,email,provincia,fecha_alta,segmento) "
-                           "VALUES (:customer_id,:nombre,:email,:provincia,:fecha_alta,:segmento)"), customers)
+        # Inserción en LOTES de 300 filas por sentencia (P-16): de a una fila, 20.000 clientes contra
+        # una base en otra región = 20.000 viajes de red (~20 min). En lotes: ~70 viajes (segundos).
+        # 300 filas × 6 columnas = 1.800 parámetros (SQL Server permite hasta 2.100 por sentencia).
+        cols = ["customer_id", "nombre", "email", "provincia", "fecha_alta", "segmento"]
+        for i in range(0, len(customers), 300):
+            chunk = customers[i:i + 300]
+            values = ", ".join(f"({', '.join(f':{col}_{j}' for col in cols)})" for j in range(len(chunk)))
+            params = {f"{col}_{j}": row[col] for j, row in enumerate(chunk) for col in cols}
+            with self.engine.begin() as c:
+                c.execute(text(f"INSERT INTO dbo.customers ({', '.join(cols)}) VALUES {values}"), params)
+            log.info("clientes cargados: %d/%d", min(i + 300, len(customers)), len(customers))
 
     def insert_orders(self, orders: list[dict]):
         from sqlalchemy import text
