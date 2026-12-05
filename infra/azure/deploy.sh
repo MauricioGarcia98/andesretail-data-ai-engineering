@@ -13,6 +13,9 @@
 set -euo pipefail
 
 LOCATION="${LOCATION:-eastus2}"          # región barata y con todos los servicios
+# Azure SQL a veces no acepta servidores nuevos en una región con alta demanda (P-03):
+# se separa su región. La latencia entre regiones de EE.UU. (~10-30 ms) no afecta una carga batch.
+SQL_LOCATION="${SQL_LOCATION:-eastus}"
 RG="${RG:-rg-andesretail-lab}"
 SUFFIX="${SUFFIX:-$RANDOM}"              # nombres globales únicos (storage, keyvault, sql)
 # Si el script falla a mitad de camino, re-ejecutalo con el MISMO sufijo: SUFFIX=<n> bash infra/azure/deploy.sh
@@ -65,7 +68,7 @@ az eventhubs namespace authorization-rule create --namespace-name "$EH_NS" -g "$
 echo "▶ 5/9 Azure SQL (oferta gratis) $SQL_SRV/$SQL_DB"
 SQL_ADMIN="andesadmin"
 SQL_PASS="$(openssl rand -base64 18 | tr -dc 'A-Za-z0-9' | head -c 16)Aa1!"
-az sql server create -n "$SQL_SRV" -g "$RG" -l "$LOCATION" -u "$SQL_ADMIN" -p "$SQL_PASS" --tags $TAGS -o none
+az sql server create -n "$SQL_SRV" -g "$RG" -l "$SQL_LOCATION" -u "$SQL_ADMIN" -p "$SQL_PASS" --tags $TAGS -o none
 # --use-free-limit: 100.000 vCore-s/mes gratis. AutoPause al agotarse → nunca te cobra de más.
 az sql db create -n "$SQL_DB" -s "$SQL_SRV" -g "$RG" --edition GeneralPurpose --compute-model Serverless \
   --family Gen5 --capacity 2 --use-free-limit --free-limit-exhaustion-behavior AutoPause --auto-pause-delay 60 -o none

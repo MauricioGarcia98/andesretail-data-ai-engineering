@@ -17,3 +17,11 @@
 - **Por qué Delete y no Compact:** las ventas son eventos (cada uno cuenta), no un "estado actual por clave". Compact borraría ventas viejas de la misma tienda.
 - **Problema secundario detectado:** el script usa un sufijo aleatorio; re-ejecutarlo crearía un segundo storage. Se agregó el aviso del `SUFFIX` y se re-ejecutó con `SUFFIX=17202`.
 - **Va al tutorial como:** 💥 Error común del capítulo 04.
+
+### P-03 · 2026-12-05 · F3 · La región no acepta servidores de Azure SQL nuevos
+- **Síntoma:** `ERROR: (RegionDoesNotAllowProvisioning) Location 'East US 2' is not accepting creation of new Windows Azure SQL Database servers at this time.` 📸 `docs/img/f3_04_error_sql_region.png`
+- **Causa raíz:** restricción de capacidad de Microsoft en esa región para suscripciones nuevas/pay-as-you-go. No es un error nuestro ni de permisos.
+- **Opciones:** (1) mover TODO a otra región; (2) **solo Azure SQL a otra región**; (3) pedir habilitación a soporte (tarda días).
+- **Decisión:** (2) variable `SQL_LOCATION` (por defecto `eastus`). Mover todo implicaba recrear storage y Event Hubs ya creados.
+- **Costo/impacto:** transferencia entre regiones de EE.UU. es mínima para unos MB por día; latencia irrelevante para una carga incremental.
+- **🎤 Entrevista:** "¿Qué hacés si una región no tiene capacidad?" → parametrizar la región por servicio, y en producción definir región primaria + alternativa desde el diseño.
