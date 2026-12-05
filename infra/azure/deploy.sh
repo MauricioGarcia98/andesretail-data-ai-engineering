@@ -15,6 +15,9 @@ set -euo pipefail
 LOCATION="${LOCATION:-eastus2}"          # región barata y con todos los servicios
 RG="${RG:-rg-andesretail-lab}"
 SUFFIX="${SUFFIX:-$RANDOM}"              # nombres globales únicos (storage, keyvault, sql)
+# Si el script falla a mitad de camino, re-ejecutalo con el MISMO sufijo: SUFFIX=<n> bash infra/azure/deploy.sh
+# (si no, crea un segundo storage/namespace con otro número). Los comandos "create" son re-ejecutables.
+echo "SUFFIX=$SUFFIX  (anotalo: lo necesitás para re-ejecutar)"
 ST="stadesretail${SUFFIX}"               # storage: solo minúsculas y números, 3-24 chars
 EH_NS="evh-andesretail-${SUFFIX}"
 SQL_SRV="sql-andesretail-${SUFFIX}"
@@ -51,7 +54,9 @@ az role assignment create --assignee "$ME" --role "Storage Blob Data Contributor
 echo "▶ 4/9 Event Hubs Standard $EH_NS (Kafka) + tópico pos-sales"
 # Standard (no Basic): Basic NO soporta el protocolo Kafka.
 az eventhubs namespace create -n "$EH_NS" -g "$RG" -l "$LOCATION" --sku Standard --capacity 1 --tags $TAGS -o none
-az eventhubs eventhub create -n pos-sales --namespace-name "$EH_NS" -g "$RG" --partition-count 4 --retention-time 72 -o none
+# --cleanup-policy es obligatorio cuando se indica --retention-time (ver docs/bitacora/PROBLEMAS.md P-02)
+az eventhubs eventhub create -n pos-sales --namespace-name "$EH_NS" -g "$RG" --partition-count 4 \
+  --cleanup-policy Delete --retention-time 72 -o none
 # 4 particiones: hasta 4 consumidores en paralelo. Más particiones no se pueden reducir después.
 # Dos políticas con privilegio mínimo: el generador solo ENVÍA, Databricks solo ESCUCHA.
 az eventhubs namespace authorization-rule create --namespace-name "$EH_NS" -g "$RG" -n generator-send --rights Send -o none

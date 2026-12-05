@@ -1,2 +1,14 @@
 # USO_DE_IA
 
+### IA-01 · F3 · Script de despliegue con un parámetro faltante
+- **Qué se le pidió a la IA:** el script `deploy.sh` para crear toda la infraestructura.
+- **Qué propuso:** `az eventhubs eventhub create ... --retention-time 72` sin `--cleanup-policy`.
+- **Qué estaba mal:** la versión actual de la API lo exige → el despliegue se cortó en el paso 4 (P-02). La IA escribió el comando según una versión anterior de la CLI.
+- **Cómo se validó:** leyendo el mensaje de error, que nombra la propiedad faltante, y la ayuda `az eventhubs eventhub create --help`.
+- **Qué se decidió (humano):** `Delete` y no `Compact`, por la naturaleza de los datos (eventos, no estado).
+- **Aprendizaje:** el código de infraestructura generado por IA hay que ejecutarlo de verdad: un `bash -n` (que sí se hizo) solo valida sintaxis, no la API.
+
+### IA-02 · F3 · Sufijo aleatorio no re-ejecutable
+- **Qué propuso:** `SUFFIX=$RANDOM` para nombres únicos.
+- **Qué estaba mal:** si el script falla a mitad de camino, re-ejecutarlo genera recursos duplicados con otro número (y costo).
+- **Corrección:** mostrar el sufijo y re-ejecutar con `SUFFIX=<n>`. Mejor aún (v2): Terraform/Bicep, que guardan el estado.
