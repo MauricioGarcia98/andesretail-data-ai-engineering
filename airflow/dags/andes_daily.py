@@ -55,8 +55,8 @@ def andes_daily():
         task_id="esperar_stock_wms",
         python_callable=landing_has_file,
         # Airflow 3: en una corrida manual logical_date puede ser None y {{ ds }} no existe (P-24).
-        # run_after siempre existe; para las programadas se usa logical_date como antes.
-        op_kwargs={"prefix": "wms/stock/{{ (logical_date or run_after) | ds }}/"},
+        # dag_run.run_after siempre existe. Ojo: usar dag_run.*: la variable suelta logical_date ni siquiera se define cuando es None.
+        op_kwargs={"prefix": "wms/stock/{{ (dag_run.logical_date or dag_run.run_after) | ds }}/"},
         mode="reschedule",
         poke_interval=300,
         timeout=60 * 60 * 3,           # si a las 08:00 no llegó, falla y avisa (el WMS se cayó)

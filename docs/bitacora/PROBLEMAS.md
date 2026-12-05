@@ -159,5 +159,6 @@
 ### P-24 · 2026-12-05 · F3 · Corrida manual de `andes_daily`: `UndefinedError: 'ds' is undefined`
 - **Síntoma:** con P-22 resuelto, la tarea ya arrancaba y mostraba log, pero fallaba al renderizar `{"prefix": "wms/stock/{{ ds }}/"}`. 📸 `docs/img/f3_21_airflow_ds_undefined.png`
 - **Causa:** cambio de Airflow 3. Una corrida disparada a mano puede no tener `logical_date`, y entonces `ds` (que se deriva de ella) no existe. En Airflow 2 siempre existía.
-- **Solución:** `{{ (logical_date or run_after) | ds }}`. Las corridas programadas siguen usando su fecha lógica y las manuales usan el momento en que se pidieron.
+- **Primer intento (falló):** `{{ (logical_date or run_after) | ds }}` → `UndefinedError: 'logical_date' is undefined`. En una corrida manual Airflow 3 no define la variable suelta (ni siquiera como None).
+- **Solución:** `{{ (dag_run.logical_date or dag_run.run_after) | ds }}`: el objeto `dag_run` siempre existe y sus atributos también. Las corridas programadas siguen usando su fecha lógica y las manuales usan el momento en que se pidieron.
 - **Lección:** un DAG que solo se probó con el scheduler puede romperse la primera vez que alguien lo lanza a mano en un incidente, justo cuando más se lo necesita. Probar los dos caminos.
