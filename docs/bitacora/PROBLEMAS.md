@@ -133,3 +133,11 @@
 - **Causa:** la carpeta `logs` montada como volumen no existía; Docker la creó como **root**, pero dentro del contenedor Airflow corre como usuario **50000**.
 - **Solución:** crearla y darle dueño 50000 antes de levantar (`cloud-init` y `configure_vm.sh`). Es el error más común de Airflow con docker compose (la guía oficial lo resuelve con `AIRFLOW_UID`).
 - **Cómo se diagnosticó sin SSH:** `az vm run-command` ejecuta comandos en la VM desde Cloud Shell (no hace falta abrir el puerto 22).
+
+### P-21 · 2026-12-05 · F3 · El agente de IA diagnosticó mal una falla real
+- **Pregunta:** "¿Qué procesos corrieron hoy, cuáles fallaron y por qué?" 📸 `docs/img/f3_18_agente_v1_diagnostico_incorrecto.png`
+- **Lo que hizo bien:** usó `failed_runs` y reportó los dos jobs fallidos con el mensaje de error exacto (`TypeError ... 'int' and 'NoneType'`).
+- **Lo que hizo mal:** citó el runbook INC-04 (credencial de Event Hubs rotada) y recomendó revisar Key Vault. La causa real era un bug de conteo (P-17). Además respondió "qué corrió" mirando solo las fallas.
+- **Causa raíz:** la herramienta `runbook` buscaba la palabra en TODO el archivo; el agente buscó por nombre de job (`bronze_pos_stream`), que aparece en el runbook de credenciales. El LLM confió en esa coincidencia.
+- **Solución:** (1) la búsqueda solo mira la sección de síntoma/diagnóstico; (2) regla nueva: buscar por fragmento del mensaje de error y citar runbook solo si coincide; si no, "error sin runbook: abrir incidente"; (3) usar `runs_summary` para "qué corrió"; (4) caso de evaluación nuevo con este escenario real.
+- **🎤 Entrevista:** "¿Tu agente alucina?" → sí lo vi pasar con un caso real: no inventó datos, pero hizo una inferencia equivocada por una herramienta mal diseñada. Se arregló en la herramienta y se agregó a la evaluación.

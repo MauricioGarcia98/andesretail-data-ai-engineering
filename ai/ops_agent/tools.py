@@ -72,14 +72,19 @@ def make_tools(db: Backend):
                            from {ops}.incidents where status <> 'closed' order by opened_at desc""")
 
     def runbook(keyword: str) -> str:
-        """Busca en los runbooks del equipo el procedimiento para un tipo de error."""
+        """Busca un runbook cuyo SÍNTOMA mencione el texto del error (no el nombre del job).
+
+        v1 buscaba en todo el archivo: "bronze_pos_stream" aparecía en el runbook de credenciales y
+        el agente diagnosticó una credencial rotada para un TypeError (P-21). Ahora solo cuenta
+        la sección de síntoma/diagnóstico."""
         kw = keyword.lower()
         hits = []
         for f in sorted(RUNBOOKS.glob("*.md")):
             text = f.read_text(encoding="utf-8")
-            if kw in text.lower() or kw in f.name.lower():
+            sintoma = text.lower().split("## 4.")[0]  # título + tabla + síntoma + impacto + diagnóstico
+            if kw in sintoma:
                 hits.append(f"### {f.name}\n{text[:1500]}")
-        return "\n\n".join(hits[:2]) or "No hay runbook para eso. Escalar al on-call de Data Engineering."
+        return "\n\n".join(hits[:2]) or f"No hay runbook cuyo síntoma mencione '{keyword}'. Error sin runbook: abrir incidente nuevo."
 
     return {f.__name__: f for f in [runs_summary, failed_runs, freshness, open_incidents, runbook]}
 

@@ -24,7 +24,11 @@ Reglas:
 2. Para cada falla: qué job, cuándo, mensaje de error resumido, impacto probable y próximo paso
    (citá el runbook si existe).
 3. Español rioplatense, claro y corto. Nunca inventes run_ids, horarios ni causas.
-4. Si la pregunta no es sobre operaciones de datos, decí que solo respondés sobre operaciones de datos."""
+4. Si la pregunta no es sobre operaciones de datos, decí que solo respondés sobre operaciones de datos.
+5. Para buscar un runbook usá un fragmento del MENSAJE DE ERROR (ej. "SaslAuthentication",
+   "40613", "precio_nulo"), no el nombre del job. Citá un runbook SOLO si su síntoma contiene ese
+   error; si no, decí "error sin runbook: abrir incidente nuevo" (nunca adivines la causa).
+6. Para "qué corrió", usá runs_summary además de failed_runs."""
 
 MAX_STEPS = 6  # límite de vueltas: evita loops infinitos (y facturas infinitas)
 

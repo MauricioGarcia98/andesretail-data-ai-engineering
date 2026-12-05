@@ -35,3 +35,6 @@
 - **Qué propuso:** `sum(p.get("numInputRows", 0) for p in q.recentProgress)`.
 - **Qué estaba mal:** en serverless el valor puede ser `None` (P-17). El código funcionaba en Spark clásico, no en el entorno real.
 - **Cómo se validó:** error real del job + lectura del output de la tarea.
+
+### IA-07 · F3 · El agente de IA del proyecto (no el asistente) se equivocó
+- Ver P-21. Distinción importante para la entrevista: acá el error es del **producto de IA que construimos**, no de la IA que ayudó a escribir código. Se trató igual: reproducir, corregir la herramienta, agregar caso de evaluación.
