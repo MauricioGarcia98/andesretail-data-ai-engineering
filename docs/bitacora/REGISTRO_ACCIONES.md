@@ -127,3 +127,10 @@
 **Iteración real (por qué hubo v2):** en la v1 el counter de Tickets no renderizaba (formato `number` con abreviación) y la línea "venta por hora" dibujaba una recta engañosa, porque el simulador corrió en ráfagas en 3 horas. Una regla que me llevo: si el dato no cuenta una historia honesta, el gráfico no va. Lo reemplacé por "venta por formato de tienda". 📸 `f7_00` → `f7_01`.
 **Hallazgos de negocio que muestra:** Frescos vende más pero con ~20 % de margen; Perfumería tiene el mejor margen (38 %); e-commerce ya es el "formato" más grande; 82 quiebres de stock con ARS 189 mil/día en riesgo.
 **Costo:** warehouse 2X-Small mientras se consulta (auto-stop 10 min).
+
+## A-013 · 2026-12-05 · Teardown: borrar todo el laboratorio (con confirmación del dueño)
+**Camino A (portal):** Resource groups → `rg-andesretail-lab` → **Delete resource group** → el portal lista **18 recursos** (16 visibles + 2 ocultos: la base `master` y el apagado automático de la VM) → escribir el nombre → **Delete** → confirmar otra vez. 📸 `f7_11` a `f7_13`.
+**Camino B (código):** `bash infra/azure/teardown.sh` (pide escribir el nombre para confirmar y hace `az group delete --no-wait`).
+**Verificación:** que no quede `rg-andesretail-lab` ni el grupo administrado `databricks-rg-dbw-andesretail-*` (Azure lo borra al borrar el workspace). Key Vault queda en *soft delete* 90 días, sin costo; para reutilizar el nombre: `az keyvault purge`.
+**Costo:** el portal mostraba USD 0,11 al borrar, pero Azure informa con 24-72 h de demora (la VM y Databricks serverless aparecen después). Estimado del día completo: ~USD 2-3, muy debajo del tope de 10 USD.
+**Antes de borrar:** todo capturado, el código en GitHub y el token de Databricks muere con el workspace.
