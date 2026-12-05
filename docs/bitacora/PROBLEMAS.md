@@ -42,3 +42,14 @@
 - **Causa:** a diferencia de `az group create` o `az storage account create`, `az keyvault create` (y la creación de workspace, access connector y VM) **no es re-ejecutable**: si el recurso existe, falla.
 - **Solución:** patrón `az X show ... || az X create ...` en esos pasos → el script se vuelve idempotente y se puede correr las veces que haga falta.
 - **🎤 Entrevista:** idempotencia no es solo para pipelines de datos: también para scripts de infraestructura. Por eso en empresas se usa Terraform/Bicep (comparan el estado deseado con el real).
+
+### P-06 · 2026-12-05 · F3 · `SkuNotAvailable`: no hay capacidad para la VM B2ms en East US 2
+- **Síntoma:** `The requested VM size for resource 'Following SKUs have failed for Capacity Restrictions: Standard_B2ms' is currently not available in location 'eastus2'.` 📸 `docs/img/f3_06_error_vm_capacity.png`
+- **Causa:** restricción de capacidad de Microsoft (igual que P-03, ahora para Compute). Es frecuente con tamaños baratos (serie B) en regiones muy pedidas.
+- **Solución:** el script prueba combinaciones región × tamaño (B2ms → B2as_v2 → D2as_v5; eastus2 → centralus → eastus). `az vm list-skus -l <región> --size Standard_B --output table` muestra restricciones antes de intentar.
+- **Patrón que aparece:** tercer error de capacidad del día → en la arquitectura se documenta "región primaria + alternativa" (D-03).
+
+### P-07 · 2026-12-05 · F3 · (detectado en revisión) la regla de firewall de la VM usaría la IP de Cloud Shell
+- **Problema:** `curl ifconfig.me` dentro de Cloud Shell devuelve la IP del contenedor de Cloud Shell, no la de tu casa → no podrías abrir Airflow.
+- **Solución:** variable `MY_IP` con tu IP pública real (la ves entrando a ifconfig.me en tu navegador).
+- **Origen:** error de la IA (IA-04), detectado al revisar el script antes de que llegara a ejecutarse.

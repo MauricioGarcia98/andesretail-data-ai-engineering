@@ -112,14 +112,30 @@ az role assignment create --assignee-object-id "$AC_PRINCIPAL" --assignee-princi
 
 echo "▶ 9/9 VM para Airflow $VM (B2ms, 8 GB; se apaga sola a las 23:59)"
 # Por qué una VM: Azure dejó de permitir crear Airflow administrado en Data Factory desde el 1/1/2026.
-az vm show -n "$VM" -g "$RG" -o none 2>/dev/null || az vm create -n "$VM" -g "$RG" -l "$LOCATION" --image Ubuntu2404 --size Standard_B2ms \
-  --admin-username andes --generate-ssh-keys --assign-identity --public-ip-sku Standard \
-  --custom-data infra/azure/cloud-init-airflow.yaml --tags $TAGS -o none
+# Capacidad: no todos los tamaños de VM están disponibles en todas las regiones (P-06).
+# Se prueban combinaciones región × tamaño hasta que una funcione.
+if ! az vm show -n "$VM" -g "$RG" -o none 2>/dev/null; then
+  VM_OK=""
+  for VR in ${VM_LOCATIONS:-$LOCATION centralus eastus}; do
+    for VS in ${VM_SIZES:-Standard_B2ms Standard_B2as_v2 Standard_D2as_v5}; do
+      echo "  probando VM $VS en $VR..."
+      if az vm create -n "$VM" -g "$RG" -l "$VR" --image Ubuntu2404 --size "$VS" \
+          --admin-username andes --generate-ssh-keys --assign-identity --public-ip-sku Standard \
+          --custom-data infra/azure/cloud-init-airflow.yaml --tags $TAGS -o none 2>/tmp/vmerr; then
+        VM_OK=1; echo "  VM creada: $VS en $VR"; break 2
+      else
+        echo "  rechazada: $(grep -o 'SkuNotAvailable\|QuotaExceeded\|OperationNotAllowed' /tmp/vmerr | head -1)"
+      fi
+    done
+  done
+  [ -n "$VM_OK" ] || { echo "Ninguna combinación región/tamaño de VM disponible. Ver P-06."; exit 1; }
+fi
 az vm auto-shutdown -g "$RG" -n "$VM" --time 0259 -o none   # 02:59 UTC = 23:59 ART
 VM_PRINCIPAL=$(az vm show -g "$RG" -n "$VM" --query identity.principalId -o tsv)
 az role assignment create --assignee "$VM_PRINCIPAL" --role "Storage Blob Data Reader" --scope "$ST_ID" -o none
 # Puerto 8080 SOLO desde tu IP (nunca abierto a internet: Airflow tiene credenciales de todo).
-MYIP=$(curl -s ifconfig.me)
+# OJO: en Cloud Shell, ifconfig.me devuelve la IP de Cloud Shell, no la tuya (P-07). Pasá la tuya: MY_IP=x.x.x.x
+MYIP="${MY_IP:-$(curl -s ifconfig.me)}"
 az vm open-port -g "$RG" -n "$VM" --port 8080 --priority 900 -o none
 az network nsg rule update -g "$RG" --nsg-name "${VM}NSG" -n open-port-8080 --source-address-prefixes "$MYIP/32" -o none 2>/dev/null || true
 

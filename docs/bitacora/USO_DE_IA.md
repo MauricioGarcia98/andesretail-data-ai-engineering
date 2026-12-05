@@ -18,3 +18,9 @@
 - **Qué estaba mal:** el alias `-n` no existe en ese subcomando (sí en `create`). La IA generalizó por analogía (P-04).
 - **Cómo se validó:** `--help` del subcomando.
 - **Qué se cambió en el proceso:** validar con `--help` todos los comandos restantes antes de volver a correr.
+
+### IA-04 · F3 · IP equivocada para la regla de firewall
+- **Qué propuso:** `MYIP=$(curl -s ifconfig.me)` dentro del script que corre en Cloud Shell.
+- **Qué estaba mal:** devuelve la IP de Cloud Shell, no la del usuario (P-07).
+- **Cómo se detectó:** revisión del script completo después de P-04, antes de ejecutar ese paso.
+- **Corrección:** variable `MY_IP` explícita.
