@@ -175,3 +175,9 @@
 - **Solución:** `DBT_LOG_PATH=/tmp/dbt/logs` y `DBT_TARGET_PATH=/tmp/dbt/target` en el entorno de las tareas. No di permisos de escritura sobre el repo: el código montado tiene que ser de solo lectura para el orquestador.
 - **De paso:** la tarea `resumen` usaba `ctx['ds']`, que tampoco existe en corridas manuales (mismo origen que P-24). Corregida antes de que fallara.
 - **Lección:** "error sin mensaje" casi siempre es entorno (permisos, PATH, variables), no lógica. Reproducir a mano con el mismo usuario.
+
+### P-27 · 2026-12-05 · F3 · `dbt source freshness` en prod: tabla inexistente + orders STALE (¡el control funcionó!)
+- **Síntoma:** con dbt ya corriendo, freshness devolvió `ERROR` en `silver.pos_sales_lines` (Database Error: no existe en `andes_prod`) y `ERROR STALE` en `silver.orders`. El callback de alertas avisó: "🔴 AndesRetail | DAG andes_daily · tarea dbt_source_freshness falló".
+- **Causa:** no era un bug del pipeline sino del despliegue. El job de streaming solo se había corrido en **dev**; en prod nunca llegaron ventas POS. Y no había pedidos nuevos de e-commerce hoy, así que `updated_at` tenía horas.
+- **Solución:** generar 200 pedidos nuevos en Azure SQL y ~1.460 ventas POS en Event Hubs, correr `andes_streaming_15min` en prod (SUCCESS) y relanzar el DAG.
+- **Lección:** este es exactamente el caso para el que existe `freshness` antes de `dbt build`: sin él, dbt habría construido gold "en verde" con datos viejos y Comercial habría decidido con el reporte de ayer. Deploy ≠ datos: después de desplegar a prod hay que verificar que cada fuente realmente esté llegando.
