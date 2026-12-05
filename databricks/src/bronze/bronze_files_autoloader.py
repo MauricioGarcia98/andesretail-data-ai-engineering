@@ -39,6 +39,9 @@ def ingest(name: str, fmt: str, path: str, table: str, extra: dict | None = None
 try:
     n = ingest("supplier_prices", "csv", "proveedores/precios/", "supplier_prices_raw", {"header": "true"})
     n += ingest("wms_stock", "json", "wms/stock/", "wms_stock_raw")
+    # Datos maestros (tiendas y productos): también llegan como archivo desde el ERP (P-19)
+    n += ingest("maestro_tiendas", "csv", "maestros/tiendas/", "stores_raw", {"header": "true"})
+    n += ingest("maestro_productos", "csv", "maestros/productos/", "products_raw", {"header": "true"})
     log_run("bronze_files_autoloader", "SUCCESS", n, started=started)
 except Exception as e:
     log_run("bronze_files_autoloader", "FAILED", 0, str(e), started)

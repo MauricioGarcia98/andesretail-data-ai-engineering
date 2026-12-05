@@ -119,3 +119,11 @@
 - **Causa:** el contador era un `dict` local modificado dentro de `foreachBatch`. En serverless (Spark Connect) la función corre en el servidor, no en el proceso del notebook: el dict local nunca cambia.
 - **Solución:** contar en las tablas destino lo escrito desde el inicio de la corrida (`ingest_ts >= started`).
 - **Observación relacionada (no es bug):** `bronze_ecommerce_jdbc` leyó 20.300 filas en las dos corridas. Todo el seed tenía menos de 10 minutos, y el **solapamiento** de 10 min del watermark lo vuelve a traer. Silver quedó bien (300 pedidos) porque el MERGE es idempotente: es exactamente el escenario para el que existe.
+
+### P-19 · 2026-12-05 · F3 · `dbt build` en Databricks: 3 errores (stg_products, stg_stores, stg_reviews) y 21 modelos salteados
+- 📸 `docs/img/f3_13_dbt_databricks_faltan_maestros.png`
+- **Causa 1 (diseño):** en local, `local_pipeline.py` armaba `silver.stores` y `silver.products` desde el generador; en la nube nadie ingería los archivos de maestros que el generador SÍ deja en `landing/maestros/`. El pipeline local "tapaba" un hueco del pipeline real.
+- **Causa 2 (datos):** todavía no hubo pedidos entregados → no hay reseñas → no existía `silver.reviews`.
+- **Por qué dbt salteó 21 modelos:** `dbt build` no construye lo que depende de un modelo fallido. Comportamiento deseado: nada a medio construir llega a gold.
+- **Solución:** Auto Loader también ingiere `maestros/tiendas` y `maestros/productos`; silver los publica como foto más reciente; `silver.reviews` se crea vacía con esquema si aún no hay datos.
+- **Lección:** que el entorno local pase no garantiza que la nube pase; las diferencias entre ambos (acá, de dónde salen los maestros) son una fuente clásica de errores.

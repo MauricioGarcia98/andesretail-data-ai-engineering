@@ -48,6 +48,18 @@ try:
         stock = (spark.table(f"{B}.wms_stock_raw").select(F.to_date("fecha").alias("fecha"), "store_id", "sku",
                  F.col("stock_unidades").cast("int"), F.col("stock_minimo").cast("int")))
         stock.write.mode("overwrite").saveAsTable(f"{S}.stock_daily")
+    # Maestros: foto completa más reciente (overwrite). Son chicos y cambian poco.
+    for raw, target in [("stores_raw", "stores"), ("products_raw", "products")]:
+        if spark.catalog.tableExists(f"{B}.{raw}"):
+            df = spark.table(f"{B}.{raw}")
+            last = df.agg(F.max("ingest_ts")).first()[0]
+            (df.filter(F.col("ingest_ts") == last).drop("ingest_ts", "_source_file", "_rescued_data")
+               .write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{S}.{target}"))
+
+    # Reseñas: si todavía no hubo entregas, no existe la tabla bronze → se crea silver vacía con su
+    # esquema para que dbt (y los dashboards) no fallen por "tabla inexistente" (P-19).
+    spark.sql(f"""CREATE TABLE IF NOT EXISTS {S}.reviews (review_id INT, order_id STRING, rating INT,
+                  comentario STRING, created_at TIMESTAMP)""")
     log_run("silver_batch", "SUCCESS", n, started=started)
 except Exception as e:
     log_run("silver_batch", "FAILED", 0, str(e), started)
