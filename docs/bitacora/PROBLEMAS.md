@@ -127,3 +127,9 @@
 - **Por qué dbt salteó 21 modelos:** `dbt build` no construye lo que depende de un modelo fallido. Comportamiento deseado: nada a medio construir llega a gold.
 - **Solución:** Auto Loader también ingiere `maestros/tiendas` y `maestros/productos`; silver los publica como foto más reciente; `silver.reviews` se crea vacía con esquema si aún no hay datos.
 - **Lección:** que el entorno local pase no garantiza que la nube pase; las diferencias entre ambos (acá, de dónde salen los maestros) son una fuente clásica de errores.
+
+### P-20 · 2026-12-05 · F3 · Airflow en la VM: `dag-processor` reiniciándose en loop
+- **Diagnóstico:** `az vm run-command invoke ... --scripts "docker compose ps"` → `dag-processor restarting`; luego `docker compose logs dag-processor` → `PermissionError: [Errno 13] Permission denied: '/opt/airflow/logs/dag_processor'`. 📸 `docs/img/f3_17_airflow_vm_permission_denied.png`
+- **Causa:** la carpeta `logs` montada como volumen no existía; Docker la creó como **root**, pero dentro del contenedor Airflow corre como usuario **50000**.
+- **Solución:** crearla y darle dueño 50000 antes de levantar (`cloud-init` y `configure_vm.sh`). Es el error más común de Airflow con docker compose (la guía oficial lo resuelve con `AIRFLOW_UID`).
+- **Cómo se diagnosticó sin SSH:** `az vm run-command` ejecuta comandos en la VM desde Cloud Shell (no hace falta abrir el puerto 22).

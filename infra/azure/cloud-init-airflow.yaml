@@ -5,4 +5,6 @@ packages: [docker.io, docker-compose-v2, git]
 runcmd:
   - usermod -aG docker andes
   - git clone https://github.com/MauricioGarcia98/andesretail-data-ai-engineering.git /opt/andes
+  # La carpeta de logs la monta Docker: si no existe, la crea root y Airflow (uid 50000) no puede escribir (P-20)
+  - mkdir -p /opt/andes/infra/airflow/logs && chown -R 50000:0 /opt/andes/infra/airflow/logs
   - cd /opt/andes/infra/airflow && echo "AIRFLOW_UID=50000" > .env && docker compose up -d

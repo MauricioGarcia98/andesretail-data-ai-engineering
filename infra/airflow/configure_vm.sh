@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Configura Airflow en la VM (se ejecuta DENTRO de la VM vía `az vm run-command`, ver tutorial cap. 07):
+#   - actualiza el código, arregla permisos de logs, reconstruye contenedores
+#   - crea la conexión a Databricks y las variables que usan los DAGs
+# Parámetros (variables de entorno): DATABRICKS_HOST DATABRICKS_TOKEN DATABRICKS_HTTP_PATH ADLS_ACCOUNT_URL
+set -euo pipefail
+cd /opt/andes && git pull -q
+cd infra/airflow
+mkdir -p logs && chown -R 50000:0 logs
+cat > .env <<ENV
+AIRFLOW_UID=50000
+ADLS_ACCOUNT_URL=${ADLS_ACCOUNT_URL}
+ENV
+docker compose up -d --build
+sleep 40
+AF="docker compose exec -T scheduler airflow"
+$AF connections delete databricks_default >/dev/null 2>&1 || true
+$AF connections add databricks_default --conn-type databricks --conn-host "$DATABRICKS_HOST" --conn-password "$DATABRICKS_TOKEN"
+$AF variables set andes_catalog andes_prod
+$AF variables set dbt_target prod
+$AF variables set databricks_http_path "$DATABRICKS_HTTP_PATH"
+$AF dags unpause andes_daily
+$AF dags list | grep andes
