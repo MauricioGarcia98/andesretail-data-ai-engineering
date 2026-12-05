@@ -12,6 +12,11 @@ x-airflow: &airflow
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
     AIRFLOW__API__BASE_URL: http://localhost:8080
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
+    # Secretos COMPARTIDOS por todos los contenedores (P-22). Si cada uno genera el suyo, el scheduler
+    # firma tokens que el api-server rechaza: "Invalid auth token: Signature verification failed".
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?falta AIRFLOW_JWT_SECRET en .env}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY:?falta AIRFLOW_API_SECRET_KEY en .env}
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?falta AIRFLOW_FERNET_KEY en .env}
     ADLS_ACCOUNT_URL: ${ADLS_ACCOUNT_URL:-}
     ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     ANDES_REPO: /opt/airflow/repo

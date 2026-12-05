@@ -7,10 +7,20 @@ set -euo pipefail
 cd /opt/andes && git pull -q
 cd infra/airflow
 mkdir -p logs && chown -R 50000:0 logs
+# Secretos de Airflow: se generan UNA vez y se conservan (si cambian, se invalidan sesiones y conexiones)
+touch .env
+get() { grep "^$1=" .env | cut -d= -f2-; }
+JWT=$(get AIRFLOW_JWT_SECRET); [ -n "$JWT" ] || JWT=$(openssl rand -hex 32)
+API=$(get AIRFLOW_API_SECRET_KEY); [ -n "$API" ] || API=$(openssl rand -hex 32)
+FER=$(get AIRFLOW_FERNET_KEY); [ -n "$FER" ] || FER=$(openssl rand -base64 32 | tr '+/' '-_')
 cat > .env <<ENV
 AIRFLOW_UID=50000
 ADLS_ACCOUNT_URL=${ADLS_ACCOUNT_URL}
+AIRFLOW_JWT_SECRET=${JWT}
+AIRFLOW_API_SECRET_KEY=${API}
+AIRFLOW_FERNET_KEY=${FER}
 ENV
+chmod 600 .env
 docker compose up -d --build
 sleep 40
 AF="docker compose exec -T scheduler airflow"

@@ -142,3 +142,9 @@
 - **Solución:** (1) la búsqueda solo mira la sección de síntoma/diagnóstico; (2) regla nueva: buscar por fragmento del mensaje de error y citar runbook solo si coincide; si no, "error sin runbook: abrir incidente"; (3) usar `runs_summary` para "qué corrió"; (4) caso de evaluación nuevo con este escenario real.
 - **🎤 Entrevista:** "¿Tu agente alucina?" → sí lo vi pasar con un caso real: no inventó datos, pero hizo una inferencia equivocada por una herramienta mal diseñada. Se arregló en la herramienta y se agregó a la evaluación.
 - **Resultado después del arreglo (misma pregunta, mismos datos):** lista los 5 procesos que corrieron (usó `runs_summary`), identifica los 2 fallidos con su error y concluye "no hay un runbook que describa este error → abrir un incidente nuevo". Buscó el runbook por el texto del error, no por el job. 📸 `docs/img/f3_19_agente_v2_diagnostico_correcto.png`
+
+### P-22 · 2026-12-05 · F3 · Airflow 3 en la VM: toda tarea falla sin log (`Invalid auth token: Signature verification failed`)
+- **Síntoma:** `andes_daily` en rojo; la tarea `esperar_stock_wms` falló 2 intentos y la UI no muestra log. `docker compose logs scheduler` → `airflow.sdk.api.client.ServerResponseError: Invalid auth token: Signature verification failed`. 📸 `docs/img/f3_20_airflow_jwt_error.png`
+- **Causa:** en Airflow 3 las tareas hablan con el api-server ("Execution API") usando tokens JWT. Si no se configura un secreto compartido, **cada contenedor genera uno aleatorio**: el scheduler firma con uno y el api-server valida con otro.
+- **Solución:** `AIRFLOW__API_AUTH__JWT_SECRET`, `AIRFLOW__API__SECRET_KEY` y `AIRFLOW__CORE__FERNET_KEY` iguales en todos los servicios, generados una vez por `configure_vm.sh` en `.env` (permisos 600). El compose falla al arrancar si faltan (`${VAR:?}`), en vez de fallar silenciosamente en cada tarea.
+- **Lección:** novedad de Airflow 3 (arquitectura con Task SDK). Error típico al pasar de Airflow 2 a 3.
