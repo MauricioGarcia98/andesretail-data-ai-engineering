@@ -11,11 +11,15 @@ ST_NAME=$(echo "$ADLS_ACCOUNT_URL" | sed -E 's#https://([^.]+)\..*#\1#')
 export DATABRICKS_HOST
 
 echo "▶ 0/7 CLI de Databricks"
+export PATH=~/bin:$PATH
 if ! command -v databricks >/dev/null; then
-  mkdir -p ~/bin && curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | DATABRICKS_INSTALL_DIR=~/bin sh >/dev/null
-  export PATH=~/bin:$PATH
+  # El instalador oficial necesita sudo (no hay en Cloud Shell): se descarga el binario del release (P-10)
+  V=$(curl -fsSL https://api.github.com/repos/databricks/cli/releases/latest | grep -o '"tag_name": *"v[^"]*"' | grep -o 'v[0-9.]*')
+  mkdir -p ~/bin && curl -fsSL -o /tmp/dbcli.zip "https://github.com/databricks/cli/releases/download/$V/databricks_cli_${V#v}_linux_amd64.zip"
+  unzip -o -q /tmp/dbcli.zip databricks -d ~/bin
 fi
-databricks current-user me --output json | grep -o '"userName":"[^"]*"'
+databricks version
+databricks current-user me --output json | grep userName
 
 echo "▶ 1/7 Credencial de almacenamiento (Access Connector = identidad administrada, sin claves)"
 databricks storage-credentials get cred_andesretail >/dev/null 2>&1 || \

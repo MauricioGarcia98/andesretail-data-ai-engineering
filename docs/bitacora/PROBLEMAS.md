@@ -65,3 +65,9 @@
 - **Causa:** el archivo de variables se generó sin comillas. Al hacer `source`, bash interpreta `$ConnectionString` como una variable (y las connection strings de Event Hubs traen `;`, que bash toma como fin de comando).
 - **Solución:** todos los valores entre comillas simples (`KEY='valor'`), que bash no interpreta. Se corrigió el archivo ya generado con `sed` y el generador del archivo en `deploy.sh`.
 - **Lección:** cualquier valor con caracteres especiales (`$ ; & #`) en archivos `.env` va entre comillas simples.
+
+### P-10 · 2026-12-05 · F3 · `setup_uc.sh` termina sin hacer nada (CLI de Databricks no instalada)
+- **Síntoma:** imprime `▶ 0/7 CLI de Databricks` y vuelve al prompt sin error visible; luego `databricks: command not found`.
+- **Causa:** el instalador oficial (`install.sh`) intenta escribir en `/usr/local/bin` con sudo; en Cloud Shell no hay sudo y falló en silencio. Con `set -e` el script cortó sin mensaje claro.
+- **Solución:** descargar el binario del release de GitHub a `~/bin` (sin sudo). Versión instalada: v1.30.0. Autenticación sin token: la CLI toma tu sesión de `az` (`databricks current-user me` devolvió tu usuario).
+- **Lección:** los instaladores "curl | sh" asumen permisos de administrador; en entornos administrados (Cloud Shell, Codespaces corporativos) conviene el binario directo.
