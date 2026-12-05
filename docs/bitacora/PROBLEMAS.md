@@ -155,3 +155,9 @@
 - **Causa:** SimpleAuthManager guarda la contraseña generada en un archivo DENTRO del contenedor. Al recrearlo (`compose up` con cambios de configuración) se pierde y se genera otra.
 - **Solución:** `AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE` apuntando a un volumen (`infra/airflow/auth/`, permisos 700, en .gitignore). La contraseña se genera una vez y sobrevive a reinicios. El login sigue activo.
 - **Lección:** todo estado que importa (contraseñas, logs, base de datos) tiene que vivir en un volumen, no dentro del contenedor.
+
+### P-24 · 2026-12-05 · F3 · Corrida manual de `andes_daily`: `UndefinedError: 'ds' is undefined`
+- **Síntoma:** con P-22 resuelto, la tarea ya arrancaba y mostraba log, pero fallaba al renderizar `{"prefix": "wms/stock/{{ ds }}/"}`. 📸 `docs/img/f3_21_airflow_ds_undefined.png`
+- **Causa:** cambio de Airflow 3. Una corrida disparada a mano puede no tener `logical_date`, y entonces `ds` (que se deriva de ella) no existe. En Airflow 2 siempre existía.
+- **Solución:** `{{ (logical_date or run_after) | ds }}`. Las corridas programadas siguen usando su fecha lógica y las manuales usan el momento en que se pidieron.
+- **Lección:** un DAG que solo se probó con el scheduler puede romperse la primera vez que alguien lo lanza a mano en un incidente, justo cuando más se lo necesita. Probar los dos caminos.
