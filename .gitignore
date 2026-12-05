@@ -12,3 +12,4 @@ __pycache__/
 spark-warehouse/
 metastore_db/
 infra/airflow/auth/
+dashboards/.last_dashboard_id

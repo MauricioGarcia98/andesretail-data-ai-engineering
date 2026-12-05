@@ -1,0 +1,940 @@
+{
+ "datasets": [
+  {
+   "name": "ds_ventas",
+   "displayName": "Ventas por tienda, canal y categoría",
+   "queryLines": [
+    "SELECT a.sale_date, a.store_id, coalesce(s.nombre, 'Online') AS tienda, ",
+    "coalesce(s.provincia, 'Online') AS provincia, a.channel AS canal, a.categoria, ",
+    "a.tickets, a.venta_neta, a.margen, a.devoluciones ",
+    "FROM agg_daily_sales a LEFT JOIN dim_store s ON s.store_id = a.store_id"
+   ],
+   "columns": [
+    {
+     "displayName": "Venta neta",
+     "description": "Ventas menos devoluciones (definición acordada con Finanzas)",
+     "expression": "SUM(`venta_neta`)"
+    },
+    {
+     "displayName": "Margen %",
+     "description": "Margen bruto sobre venta neta",
+     "expression": "SUM(`margen`) / SUM(`venta_neta`)"
+    },
+    {
+     "displayName": "Tickets",
+     "description": "Comprobantes distintos",
+     "expression": "SUM(`tickets`)"
+    },
+    {
+     "displayName": "Ticket promedio",
+     "description": "Venta neta / tickets",
+     "expression": "SUM(`venta_neta`) / SUM(`tickets`)"
+    }
+   ]
+  },
+  {
+   "name": "ds_horas",
+   "displayName": "Ventas por hora",
+   "queryLines": [
+    "SELECT date_trunc('HOUR', f.sold_at) AS hora, f.channel AS canal, ",
+    "coalesce(s.provincia, 'Online') AS provincia, f.net_amount ",
+    "FROM fct_sales f LEFT JOIN dim_store s ON s.store_id = f.store_id"
+   ]
+  },
+  {
+   "name": "ds_stock",
+   "displayName": "Quiebres de stock (última foto del WMS)",
+   "queryLines": [
+    "SELECT st.fecha, s.nombre AS tienda, s.provincia, st.sku, st.descripcion, st.stock_unidades, ",
+    "st.stock_minimo, st.unidades_dia, st.venta_diaria_en_riesgo ",
+    "FROM stock_alerts st LEFT JOIN dim_store s ON s.store_id = st.store_id ",
+    "ORDER BY st.venta_diaria_en_riesgo DESC"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "name": "resumen",
+   "displayName": "Resumen",
+   "pageType": "PAGE_TYPE_CANVAS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "titulo",
+      "multilineTextboxSpec": {
+       "lines": [
+        "# AndesRetail · Ventas y quiebres de stock\n",
+        "Datos de **producción** (`gold`), construidos por el pipeline Event Hubs → Databricks → dbt y orquestados con Airflow. ",
+        "Venta neta = ventas − devoluciones. ¿Una pregunta que no está acá? Usá **Ask Genie** (arriba a la derecha)."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "kpi_venta",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "measure(Venta neta)",
+           "expression": "MEASURE(`Venta neta`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Venta neta)",
+         "displayName": "Venta neta",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "ARS",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "title": "Venta neta",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "kpi_margen",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "measure(Margen %)",
+           "expression": "MEASURE(`Margen %`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Margen %)",
+         "displayName": "Margen %",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "title": "Margen %",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 3,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "kpi_tickets",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "measure(Tickets)",
+           "expression": "MEASURE(`Tickets`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "measure(Tickets)",
+         "displayName": "Tickets",
+         "format": {
+          "type": "number",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "title": "Tickets",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 6,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "kpi_riesgo",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_stock",
+         "fields": [
+          {
+           "name": "sum(venta_diaria_en_riesgo)",
+           "expression": "SUM(`venta_diaria_en_riesgo`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "counter",
+       "encodings": {
+        "value": {
+         "fieldName": "sum(venta_diaria_en_riesgo)",
+         "displayName": "Venta diaria en riesgo por quiebres",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "ARS",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "title": "Venta diaria en riesgo por quiebres",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 9,
+      "y": 2,
+      "width": 3,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "bar_categoria",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "categoria",
+           "expression": "`categoria`"
+          },
+          {
+           "name": "canal",
+           "expression": "`canal`"
+          },
+          {
+           "name": "measure(Venta neta)",
+           "expression": "MEASURE(`Venta neta`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fields": [
+          {
+           "fieldName": "measure(Venta neta)",
+           "displayName": "Venta neta"
+          }
+         ],
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "ARS",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        },
+        "y": {
+         "fieldName": "categoria",
+         "scale": {
+          "type": "categorical",
+          "sort": {
+           "by": "value"
+          }
+         },
+         "displayName": "Categoría"
+        },
+        "color": {
+         "fieldName": "canal",
+         "scale": {
+          "type": "categorical",
+          "mappings": [
+           {
+            "value": "tienda",
+            "color": "#1D425C"
+           },
+           {
+            "value": "online",
+            "color": "#FFA600"
+           }
+          ]
+         },
+         "displayName": "Canal"
+        }
+       },
+       "frame": {
+        "title": "Venta neta por categoría y canal",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 5,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "bar_margen",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "categoria",
+           "expression": "`categoria`"
+          },
+          {
+           "name": "measure(Margen %)",
+           "expression": "MEASURE(`Margen %`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "fieldName": "categoria",
+         "scale": {
+          "type": "categorical",
+          "sort": {
+           "by": "value"
+          }
+         },
+         "displayName": "Categoría"
+        },
+        "y": {
+         "fieldName": "measure(Margen %)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Margen %",
+         "format": {
+          "type": "number-percent",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        }
+       },
+       "frame": {
+        "title": "Margen % por categoría (¿dónde se gana plata?)",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 6,
+      "y": 5,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "line_horas",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_horas",
+         "fields": [
+          {
+           "name": "hourly(hora)",
+           "expression": "DATE_TRUNC(\"HOUR\", `hora`)"
+          },
+          {
+           "name": "canal",
+           "expression": "`canal`"
+          },
+          {
+           "name": "sum(net_amount)",
+           "expression": "SUM(`net_amount`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "line",
+       "encodings": {
+        "x": {
+         "fieldName": "hourly(hora)",
+         "scale": {
+          "type": "temporal"
+         },
+         "displayName": "Hora"
+        },
+        "y": {
+         "fieldName": "sum(net_amount)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Venta neta",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "ARS",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        },
+        "color": {
+         "fieldName": "canal",
+         "scale": {
+          "type": "categorical",
+          "mappings": [
+           {
+            "value": "tienda",
+            "color": "#1D425C"
+           },
+           {
+            "value": "online",
+            "color": "#FFA600"
+           }
+          ]
+         },
+         "displayName": "Canal"
+        }
+       },
+       "frame": {
+        "title": "Venta por hora (tienda vs. online)",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 11,
+      "width": 8,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "pie_canal",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "canal",
+           "expression": "`canal`"
+          },
+          {
+           "name": "measure(Venta neta)",
+           "expression": "MEASURE(`Venta neta`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "pie",
+       "encodings": {
+        "angle": {
+         "fieldName": "measure(Venta neta)",
+         "scale": {
+          "type": "quantitative"
+         },
+         "displayName": "Venta neta",
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "ARS",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        },
+        "color": {
+         "fieldName": "canal",
+         "scale": {
+          "type": "categorical",
+          "mappings": [
+           {
+            "value": "tienda",
+            "color": "#1D425C"
+           },
+           {
+            "value": "online",
+            "color": "#FFA600"
+           }
+          ]
+         },
+         "displayName": "Canal"
+        }
+       },
+       "frame": {
+        "title": "Mix por canal",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 8,
+      "y": 11,
+      "width": 4,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "bar_provincia",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "provincia",
+           "expression": "`provincia`"
+          },
+          {
+           "name": "measure(Venta neta)",
+           "expression": "MEASURE(`Venta neta`)"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 3,
+       "widgetType": "bar",
+       "encodings": {
+        "x": {
+         "scale": {
+          "type": "quantitative"
+         },
+         "fields": [
+          {
+           "fieldName": "measure(Venta neta)",
+           "displayName": "Venta neta"
+          }
+         ],
+         "format": {
+          "type": "number-currency",
+          "currencyCode": "ARS",
+          "abbreviation": "compact",
+          "decimalPlaces": {
+           "type": "max",
+           "places": 1
+          }
+         }
+        },
+        "y": {
+         "fieldName": "provincia",
+         "scale": {
+          "type": "categorical",
+          "sort": {
+           "by": "value"
+          }
+         },
+         "displayName": "Provincia"
+        }
+       },
+       "frame": {
+        "title": "Venta neta por provincia",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 17,
+      "width": 5,
+      "height": 8
+     }
+    },
+    {
+     "widget": {
+      "name": "tabla_quiebres",
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ds_stock",
+         "fields": [
+          {
+           "name": "tienda",
+           "expression": "`tienda`"
+          },
+          {
+           "name": "provincia",
+           "expression": "`provincia`"
+          },
+          {
+           "name": "descripcion",
+           "expression": "`descripcion`"
+          },
+          {
+           "name": "stock_unidades",
+           "expression": "`stock_unidades`"
+          },
+          {
+           "name": "stock_minimo",
+           "expression": "`stock_minimo`"
+          },
+          {
+           "name": "unidades_dia",
+           "expression": "`unidades_dia`"
+          },
+          {
+           "name": "venta_diaria_en_riesgo",
+           "expression": "`venta_diaria_en_riesgo`"
+          }
+         ],
+         "disaggregated": true
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "table",
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "tienda",
+          "displayName": "Tienda"
+         },
+         {
+          "fieldName": "provincia",
+          "displayName": "Provincia"
+         },
+         {
+          "fieldName": "descripcion",
+          "displayName": "Producto"
+         },
+         {
+          "fieldName": "stock_unidades",
+          "displayName": "Stock"
+         },
+         {
+          "fieldName": "stock_minimo",
+          "displayName": "Mínimo"
+         },
+         {
+          "fieldName": "unidades_dia",
+          "displayName": "Vende/día"
+         },
+         {
+          "fieldName": "venta_diaria_en_riesgo",
+          "displayName": "Venta en riesgo/día",
+          "format": {
+           "type": "number-currency",
+           "currencyCode": "ARS",
+           "abbreviation": "compact",
+           "decimalPlaces": {
+            "type": "max",
+            "places": 1
+           }
+          }
+         }
+        ]
+       },
+       "frame": {
+        "title": "Quiebres de stock: qué reponer primero (ordenado por plata en riesgo)",
+        "showTitle": true
+       }
+      }
+     },
+     "position": {
+      "x": 5,
+      "y": 17,
+      "width": 7,
+      "height": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "filtros",
+   "displayName": "Filtros",
+   "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+   "layoutVersion": "GRID_V1",
+   "layout": [
+    {
+     "widget": {
+      "name": "f_canal",
+      "queries": [
+       {
+        "name": "ds_ventas_canal",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "canal",
+           "expression": "`canal`"
+          }
+         ],
+         "disaggregated": false
+        }
+       },
+       {
+        "name": "ds_horas_canal",
+        "query": {
+         "datasetName": "ds_horas",
+         "fields": [
+          {
+           "name": "canal",
+           "expression": "`canal`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "canal",
+          "displayName": "Canal",
+          "queryName": "ds_ventas_canal"
+         },
+         {
+          "fieldName": "canal",
+          "displayName": "Canal",
+          "queryName": "ds_horas_canal"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Canal"
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 2,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "f_provincia",
+      "queries": [
+       {
+        "name": "ds_ventas_provincia",
+        "query": {
+         "datasetName": "ds_ventas",
+         "fields": [
+          {
+           "name": "provincia",
+           "expression": "`provincia`"
+          }
+         ],
+         "disaggregated": false
+        }
+       },
+       {
+        "name": "ds_horas_provincia",
+        "query": {
+         "datasetName": "ds_horas",
+         "fields": [
+          {
+           "name": "provincia",
+           "expression": "`provincia`"
+          }
+         ],
+         "disaggregated": false
+        }
+       },
+       {
+        "name": "ds_stock_provincia",
+        "query": {
+         "datasetName": "ds_stock",
+         "fields": [
+          {
+           "name": "provincia",
+           "expression": "`provincia`"
+          }
+         ],
+         "disaggregated": false
+        }
+       }
+      ],
+      "spec": {
+       "version": 2,
+       "widgetType": "filter-multi-select",
+       "encodings": {
+        "fields": [
+         {
+          "fieldName": "provincia",
+          "displayName": "Provincia",
+          "queryName": "ds_ventas_provincia"
+         },
+         {
+          "fieldName": "provincia",
+          "displayName": "Provincia",
+          "queryName": "ds_horas_provincia"
+         },
+         {
+          "fieldName": "provincia",
+          "displayName": "Provincia",
+          "queryName": "ds_stock_provincia"
+         }
+        ]
+       },
+       "frame": {
+        "showTitle": true,
+        "title": "Provincia"
+       }
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 2,
+      "height": 2
+     }
+    }
+   ]
+  }
+ ],
+ "uiSettings": {
+  "theme": {
+   "canvasBackgroundColor": {
+    "light": "#F7F8FA",
+    "dark": "#1F272D"
+   },
+   "widgetBackgroundColor": {
+    "light": "#FFFFFF",
+    "dark": "#11171C"
+   },
+   "widgetBorderColor": {
+    "light": "#FFFFFF",
+    "dark": "#11171C"
+   },
+   "fontColor": {
+    "light": "#11171C",
+    "dark": "#E8ECF0"
+   },
+   "selectionColor": {
+    "light": "#2272B4",
+    "dark": "#8ACAFF"
+   },
+   "visualizationColors": [
+    "#1D425C",
+    "#FFA600",
+    "#DE5582",
+    "#4E5185",
+    "#FF7054",
+    "#995495",
+    "#99DDB4"
+   ],
+   "widgetHeaderAlignment": "LEFT",
+   "widgetCornerRadius": 10
+  }
+ }
+}
