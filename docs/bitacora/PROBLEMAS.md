@@ -81,3 +81,8 @@
 - **Verificación:** `databricks warehouses list -o json | jq ...` → `wh-andes RUNNING 2X-Small` (creado una sola vez).
 - **Solución:** leer JSON con `jq` (`select(.name=="wh-andes") | .id`), nunca con grep.
 - **Lección:** JSON se parsea con un parser. Y `set -e` + pipes puede cortar sin explicar: conviene un `trap 'echo "falló en la línea $LINENO"' ERR`.
+
+### P-13 · 2026-12-05 · F3 · `the job to run does not define job parameters; specifying job parameters is not allowed`
+- **Causa:** `andes_setup` pasaba `catalog` como `base_parameters` de la TAREA. `bundle run --params` solo acepta parámetros del JOB.
+- **Diferencia (para entrevista):** parámetros de job = se definen una vez y se pueden sobreescribir al ejecutar (los ven todas las tareas); `base_parameters` = fijos de una tarea. Para elegir dev/prod al ejecutar → parámetros de job.
+- **Solución:** `parameters: [{name: catalog, ...}]` a nivel job.

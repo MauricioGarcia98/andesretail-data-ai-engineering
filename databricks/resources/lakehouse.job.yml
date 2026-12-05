@@ -5,11 +5,14 @@ resources:
   jobs:
     andes_setup:
       name: andes_setup
+      # Parámetro a nivel JOB (no base_parameters de la tarea): así se puede cambiar al ejecutar
+      # con --params catalog=andes_prod (P-13). Llega al notebook como widget :catalog.
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
       tasks:
         - task_key: setup_catalog
           notebook_task:
             notebook_path: ../src/00_setup_catalog.sql
-            base_parameters: {catalog: "${var.catalog}"}
 
     andes_streaming_15min:
       name: andes_streaming_15min
