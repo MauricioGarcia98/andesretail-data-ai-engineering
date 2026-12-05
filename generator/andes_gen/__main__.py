@@ -80,7 +80,7 @@ def cmd_files(a):
     day = a.date or str(date.today())
     rnd, fs = random.Random(day), FileSink()
     for prv in catalog.PROVEEDORES:
-        drift = a.drift and prv == "PRV03"
+        drift = a.drift if prv == "PRV03" else False   # ojo: `a.drift and ...` convertía "v2" en True
         fs.write_csv(f"proveedores/precios/{day}/{prv}_{day}.csv", supplier_price_rows(rnd, products, prv, day, drift))
     fs.write_jsonl(f"wms/stock/{day}/stock_{day}.jsonl", stock_snapshot(rnd, stores, products, day))
 
