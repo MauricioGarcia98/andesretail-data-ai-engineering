@@ -9,7 +9,7 @@ cd infra/airflow
 mkdir -p logs && chown -R 50000:0 logs
 # Secretos de Airflow: se generan UNA vez y se conservan (si cambian, se invalidan sesiones y conexiones)
 touch .env
-get() { grep "^$1=" .env | cut -d= -f2-; }
+get() { grep "^$1=" .env | cut -d= -f2- || true; }   # || true: si no existe, vacío (con set -e, grep sin match cortaba el script)
 JWT=$(get AIRFLOW_JWT_SECRET); [ -n "$JWT" ] || JWT=$(openssl rand -hex 32)
 API=$(get AIRFLOW_API_SECRET_KEY); [ -n "$API" ] || API=$(openssl rand -hex 32)
 FER=$(get AIRFLOW_FERNET_KEY); [ -n "$FER" ] || FER=$(openssl rand -base64 32 | tr '+/' '-_')
