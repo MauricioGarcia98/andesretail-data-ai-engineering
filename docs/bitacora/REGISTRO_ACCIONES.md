@@ -107,3 +107,16 @@
 **Pérdida de datos:** ninguna. Event Hubs retiene 7 días y el checkpoint retomó desde el último offset.
 **GIFs:** `andesretail_inc04_1_rotacion_clave_portal.gif`, `andesretail_inc04_2_airflow_rojo_y_error_real_databricks.gif`, `andesretail_inc04_3_fix_keyvault_y_recuperacion.gif`.
 **Cómo deshacer:** no aplica (el estado final es el sano). **Costo:** ~2 corridas serverless extra (centavos).
+
+## A-011 · 2026-12-05 · Simulacro INC-01 v2: el proveedor cambia la columna de precio a `pvp`
+| Paso | Camino A (portal / UI) | Camino B (código) | 📸 |
+|---|---|---|---|
+| 1. Provocar | — (lo hace "el proveedor") | `python -m andes_gen files --date 2026-12-06 --drift v2` | — |
+| 2. Ver el archivo | Portal → Storage accounts → `stadesretail*` → **Storage browser** → Blob containers → `landing` → buscar por prefijo `proveedores/precios/2026-12-06/PRV03` → **Edit** | `az storage fs file list -f landing --path proveedores/precios/2026-12-06 ...` | f5_20 |
+| 3. Detectar | Airflow → `andes_daily` → `batch_databricks` rojo (*silver_batch failed*) | `airflow dags trigger andes_daily` | f5_21 |
+| 4. Diagnosticar | Databricks → **SQL Editor** → compute `wh-andes` → queries del runbook (cuarentena y `_rescued_data`) | `bash infra/databricks/run_sql.sh ...` | f5_22, f5_23 |
+| 5. Arreglar | — | test que reproduce el caso (rojo) → `"pvp"` en `PRICE_ALIASES` → `pytest` 8/8 → `git push` → `bash infra/databricks/deploy_bundle.sh prod` | evidencia/*.txt |
+| 6. Reprocesar y verificar | Airflow → Trigger `andes_daily` → `batch_databricks` ✓ · SQL: cuarentena = 0, PRV03 = 28 precios | — | f5_24 |
+
+**Nota honesta:** en esa corrida, `dbt_source_freshness` quedó en rojo por OTRA razón, y era la correcta: el simulador de tiendas llevaba horas apagado, así que POS y pedidos estaban de verdad viejos (> 2 h). Freshness está para eso. No lo "arreglé" apagando el control; queda documentado.
+**GIF publicable (enmascarado):** `docs/gifs/inc01_proveedor_cambia_columna.gif`. **Costo:** 2 corridas batch serverless + warehouse 2X-Small unos minutos (centavos).
