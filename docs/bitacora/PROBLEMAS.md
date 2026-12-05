@@ -86,3 +86,10 @@
 - **Causa:** `andes_setup` pasaba `catalog` como `base_parameters` de la TAREA. `bundle run --params` solo acepta parámetros del JOB.
 - **Diferencia (para entrevista):** parámetros de job = se definen una vez y se pueden sobreescribir al ejecutar (los ven todas las tareas); `base_parameters` = fijos de una tarea. Para elegir dev/prod al ejecutar → parámetros de job.
 - **Solución:** `parameters: [{name: catalog, ...}]` a nivel job.
+
+### P-14 · 2026-12-05 · F3 · Job `andes_setup` falla: `UC_METASTORE_STORAGE_ROOT_URL_NOT_FOUND_WITH_DEFAULT_STORAGE`
+- **Mensaje:** `Metastore storage root URL does not exist. Default Storage is enabled in your account. You can use the UI to create a new catalog using Default Storage, or please provide a storage location for the catalog.`
+- **Diagnóstico:** `databricks jobs list-runs --job-id <id> --limit 1 --expand-tasks` → `get-run-output <run_id_de_la_tarea>` (el error está en la TAREA, no en el run del job: primer intento devolvió `invalid RUN_ID: null` por no expandir tareas).
+- **Causa:** el notebook también hacía `CREATE CATALOG ... ` sin ubicación. Los workspaces nuevos no tienen almacenamiento raíz de metastore: todo catálogo necesita `MANAGED LOCATION` (o Default Storage creado desde la UI).
+- **Solución:** una sola responsabilidad por pieza: `setup_uc.sh` crea catálogos con su ubicación en ADLS (`--storage-root`); el notebook solo crea esquemas, volumen y tablas.
+- **🎤 Entrevista:** "¿Dónde guarda los datos una tabla managed en Unity Catalog?" → en la managed location del esquema, si no la del catálogo, si no la del metastore; acá definimos la del catálogo por entorno (`lakehouse/dev`, `lakehouse/prod`).

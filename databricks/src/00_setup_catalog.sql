@@ -6,7 +6,8 @@
 --   Unity Catalog da permisos por catálogo. Los desarrolladores escriben en andes_dev; en
 --   andes_prod solo escribe el service principal de CI/CD. Nadie "prueba en prod" por error.
 
-CREATE CATALOG IF NOT EXISTS IDENTIFIER(:catalog);
+-- El CATÁLOGO lo crea infra/databricks/setup_uc.sh con su ubicación en ADLS (MANAGED LOCATION).
+-- Acá no: este workspace no tiene almacenamiento raíz de metastore y CREATE CATALOG sin ubicación falla (P-14).
 USE CATALOG IDENTIFIER(:catalog);
 
 CREATE SCHEMA IF NOT EXISTS bronze COMMENT 'Datos crudos tal como llegan. Append-only. Nunca se corrigen.';
