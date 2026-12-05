@@ -162,3 +162,9 @@
 - **Primer intento (falló):** `{{ (logical_date or run_after) | ds }}` → `UndefinedError: 'logical_date' is undefined`. En una corrida manual Airflow 3 no define la variable suelta (ni siquiera como None).
 - **Solución:** `{{ (dag_run.logical_date or dag_run.run_after) | ds }}`: el objeto `dag_run` siempre existe y sus atributos también. Las corridas programadas siguen usando su fecha lógica y las manuales usan el momento en que se pidieron.
 - **Lección:** un DAG que solo se probó con el scheduler puede romperse la primera vez que alguien lo lanza a mano en un incidente, justo cuando más se lo necesita. Probar los dos caminos.
+
+### P-25 · 2026-12-05 · F3 · `batch_databricks`: "Using basic auth… `login` must be present"
+- **Síntoma:** el sensor ya encontraba el archivo (verde), pero el operador de Databricks fallaba al instante intentando autenticación básica. 📸 `docs/img/f3_22_airflow_conn_vacia.png`
+- **Causa:** la sesión de Cloud Shell se reinició; `DATABRICKS_TOKEN` se había exportado a mano en la sesión anterior y no estaba en `.env.azure`. `configure_vm.sh` recreó la conexión `databricks_default` **con la contraseña vacía**, y sin token el provider cae a usuario/contraseña.
+- **Solución:** guardas `${VAR:?}` al principio del script (falla antes de tocar nada) y el token guardado en `.env.azure` (fuera de git).
+- **Lección:** un script de configuración que acepta valores vacíos "funciona" y deja el problema para la primera corrida. Validar entradas al principio.

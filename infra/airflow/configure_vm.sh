@@ -3,6 +3,7 @@
 #   - actualiza el código, arregla permisos de logs, reconstruye contenedores
 #   - crea la conexión a Databricks y las variables que usan los DAGs
 # Parámetros (variables de entorno): DATABRICKS_HOST DATABRICKS_TOKEN DATABRICKS_HTTP_PATH ADLS_ACCOUNT_URL
+: "${DATABRICKS_HOST:?falta DATABRICKS_HOST}" "${DATABRICKS_TOKEN:?falta DATABRICKS_TOKEN}" "${DATABRICKS_HTTP_PATH:?falta DATABRICKS_HTTP_PATH}"   # P-25: sin esto la conexión se creaba vacía
 set -euo pipefail
 cd /opt/andes && git pull -q
 cd infra/airflow
