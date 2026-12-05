@@ -32,3 +32,11 @@ git push -u origin publicar:main
 - **Topics:** `data-engineering` `azure` `databricks` `apache-airflow` `dbt` `kafka` `lakehouse` `portfolio`.
 - Fijarlo (**Pin**) en el perfil.
 - Post de LinkedIn: está en `POSTS_LINKEDIN.md` de la serie. Adjuntá un GIF de `docs/gifs/`.
+
+## 5. Autoría de los commits
+En la cuenta de pruebas los commits figuran con el autor **claude**, porque los hizo el asistente. Con la **Opción B** el commit nuevo queda a tu nombre. Antes de hacerlo, configurá tu identidad:
+```bash
+git config user.name "Mauricio Nahuel García"
+git config user.email "<el mail de tu cuenta de portafolio>"
+```
+El uso de IA igual queda contado con honestidad en `docs/bitacora/USO_DE_IA.md` (proyecto de ingeniería). No se esconde, se explica.
