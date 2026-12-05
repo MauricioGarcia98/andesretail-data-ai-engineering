@@ -168,3 +168,10 @@
 - **Causa:** la sesión de Cloud Shell se reinició; `DATABRICKS_TOKEN` se había exportado a mano en la sesión anterior y no estaba en `.env.azure`. `configure_vm.sh` recreó la conexión `databricks_default` **con la contraseña vacía**, y sin token el provider cae a usuario/contraseña.
 - **Solución:** guardas `${VAR:?}` al principio del script (falla antes de tocar nada) y el token guardado en `.env.azure` (fuera de git).
 - **Lección:** un script de configuración que acepta valores vacíos "funciona" y deja el problema para la primera corrida. Validar entradas al principio.
+
+### P-26 · 2026-12-05 · F3 · `dbt source freshness` sale con código 2 y log vacío
+- **Síntoma:** Databricks prod en verde, pero la tarea dbt fallaba en 1 segundo: `Command exited with return code 2`, sin una sola línea de dbt. 📸 `docs/img/f3_24_airflow_dbt_rc2.png`
+- **Diagnóstico:** correr el mismo comando a mano dentro del contenedor tampoco imprimía nada. Entonces revisé el entorno en vez del SQL: `id` → uid 50000; `ls -ld` → la carpeta del proyecto es de root; `touch x` → Permission denied. dbt necesita crear `logs/` y `target/` en la carpeta del proyecto y muere antes de poder loguear el error.
+- **Solución:** `DBT_LOG_PATH=/tmp/dbt/logs` y `DBT_TARGET_PATH=/tmp/dbt/target` en el entorno de las tareas. No di permisos de escritura sobre el repo: el código montado tiene que ser de solo lectura para el orquestador.
+- **De paso:** la tarea `resumen` usaba `ctx['ds']`, que tampoco existe en corridas manuales (mismo origen que P-24). Corregida antes de que fallara.
+- **Lección:** "error sin mensaje" casi siempre es entorno (permisos, PATH, variables), no lógica. Reproducir a mano con el mismo usuario.

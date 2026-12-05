@@ -30,6 +30,10 @@ DBT_ENV = {
     "DATABRICKS_HOST": "{{ conn.databricks_default.host }}",
     "DATABRICKS_TOKEN": "{{ conn.databricks_default.password }}",
     "DATABRICKS_HTTP_PATH": "{{ var.value.databricks_http_path }}",
+    # El repo está montado de solo lectura para el usuario airflow (uid 50000): dbt no podía crear
+    # logs/ ni target/ y salía con código 2 SIN imprimir nada (P-26). Se escriben en /tmp.
+    "DBT_LOG_PATH": "/tmp/dbt/logs",
+    "DBT_TARGET_PATH": "/tmp/dbt/target",
 }
 
 default_args = {
@@ -78,7 +82,9 @@ def andes_daily():
 
     @task
     def resumen(**ctx):
-        print(f"andes_daily OK para {ctx['ds']} — gold listo para Comercial")
+        dr = ctx["dag_run"]                       # P-24: ctx['ds'] no existe en corridas manuales
+        dia = (dr.logical_date or dr.run_after).date()
+        print(f"andes_daily OK para {dia} — gold listo para Comercial")
 
     esperar >> batch >> freshness >> build >> resumen()
 
