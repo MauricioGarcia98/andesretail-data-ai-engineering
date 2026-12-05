@@ -93,3 +93,10 @@
 - **Causa:** el notebook también hacía `CREATE CATALOG ... ` sin ubicación. Los workspaces nuevos no tienen almacenamiento raíz de metastore: todo catálogo necesita `MANAGED LOCATION` (o Default Storage creado desde la UI).
 - **Solución:** una sola responsabilidad por pieza: `setup_uc.sh` crea catálogos con su ubicación en ADLS (`--storage-root`); el notebook solo crea esquemas, volumen y tablas.
 - **🎤 Entrevista:** "¿Dónde guarda los datos una tabla managed en Unity Catalog?" → en la managed location del esquema, si no la del catálogo, si no la del metastore; acá definimos la del catálogo por entorno (`lakehouse/dev`, `lakehouse/prod`).
+
+### P-15 · 2026-12-05 · F3 · INC-06 apareció SOLO, sin provocarlo: Azure SQL "not currently available"
+- **Mensaje:** `(40613, b"Database 'andes_ecommerce' on server 'sql-andesretail-17202-centralus...' is not currently available. Please retry the connection later.")` 📸 `docs/img/f3_09_inc06_real_sql_pausada.png`
+- **Contexto:** la base se creó y quedó sin uso durante la configuración de Databricks → se auto-pausó (oferta gratis, auto-pause 60 min / o recién creada). El generador falló en `seed`.
+- **Diagnóstico:** el código 40613 = base no disponible temporalmente (pausada / despertando / failover). Es transitorio.
+- **Solución:** `SqlSink._wait_until_online()`: hasta 6 intentos con 20 s de espera, SOLO para el error 40613; cualquier otro error falla de inmediato.
+- **Valor para el portafolio:** el runbook INC-06 se escribió antes de que pasara; acá ocurrió de verdad y el runbook sirvió. Es la mejor historia para "contame un incidente".

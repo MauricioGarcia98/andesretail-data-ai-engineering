@@ -107,6 +107,27 @@ class SqlSink:
 
         url = os.environ.get("SQL_URL", "mssql+pymssql://sa:Andes_Local_2026!@localhost:1433/master")
         self.engine = create_engine(url, pool_pre_ping=True)
+        self._wait_until_online()
+
+    def _wait_until_online(self, attempts: int = 6, wait_s: int = 20):
+        """Azure SQL serverless se auto-pausa; la primera conexión la "despierta" y falla con
+        error 40613 ("not currently available") durante ~1 minuto (INC-06). Reintentamos con espera
+        en vez de fallar: es un error TRANSITORIO. Un error permanente (clave mala) falla igual."""
+        import time
+
+        from sqlalchemy import text
+        from sqlalchemy.exc import OperationalError
+
+        for i in range(1, attempts + 1):
+            try:
+                with self.engine.connect() as c:
+                    c.execute(text("SELECT 1"))
+                return
+            except OperationalError as e:
+                if "40613" not in str(e) or i == attempts:
+                    raise
+                log.warning("Azure SQL despertando (intento %d/%d), espero %ds...", i, attempts, wait_s)
+                time.sleep(wait_s)
 
     def init_schema(self):
         from sqlalchemy import text
