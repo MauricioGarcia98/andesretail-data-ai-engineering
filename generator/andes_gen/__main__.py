@@ -7,6 +7,7 @@ Ejemplos:
     python -m andes_gen ecommerce --orders 300       # pedidos nuevos + avanza estados en Azure SQL
     python -m andes_gen files --date 2026-12-04      # listas de precios + stock en landing
     python -m andes_gen files --drift                # INC-01: el proveedor cambia columnas
+    python -m andes_gen files --drift v2             # INC-01 v2: ahora la columna se llama pvp
     python -m andes_gen run --hours 8                # todo junto, en loop (lo que corre en Codespaces)
 """
 from __future__ import annotations
@@ -115,7 +116,8 @@ def main():
     s.set_defaults(fn=cmd_ecommerce)
     s = sp.add_parser("files")
     s.add_argument("--date")
-    s.add_argument("--drift", action="store_true")
+    s.add_argument("--drift", nargs="?", const="v1", default=False, choices=["v1", "v2"],
+                   help="INC-01: v1 = precio_lista_ars + moneda · v2 = pvp")
     s.set_defaults(fn=cmd_files)
     s = sp.add_parser("run")
     s.add_argument("--hours", type=float, default=8)

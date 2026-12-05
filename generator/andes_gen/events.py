@@ -115,11 +115,13 @@ def ecommerce_order(rnd: random.Random, products: list[Product], customer_ids: l
 
 
 def supplier_price_rows(rnd: random.Random, products: list[Product], supplier_id: str, day: str,
-                        drift: bool = False) -> list[dict]:
+                        drift: bool | str = False) -> list[dict]:
     """Lista de precios diaria que manda cada proveedor (archivo CSV).
 
-    drift=True simula INC-01: el proveedor cambia el nombre de una columna y agrega otra,
+    drift=True (o "v1") simula INC-01: el proveedor cambia el nombre de una columna y agrega otra,
     sin avisar (pasa TODO el tiempo con proveedores externos).
+    drift="v2": el proveedor vuelve a cambiar y ahora manda `pvp` (precio de venta al público).
+    Este es el que se usó en el simulacro del 2026-12-05: el código todavía no lo conocía.
     """
     rows = []
     inflacion = 1 + rnd.uniform(0.0, 0.04)  # Argentina: los precios se actualizan seguido
@@ -129,7 +131,9 @@ def supplier_price_rows(rnd: random.Random, products: list[Product], supplier_id
         precio = round(p.precio_lista * inflacion, 2)
         row = {"sku": p.sku, "descripcion": p.descripcion, "costo": round(p.costo * inflacion, 2),
                "vigencia_desde": day}
-        if drift:
+        if drift == "v2":
+            row["pvp"] = precio                   # tercer nombre para la misma columna
+        elif drift:
             row["precio_lista_ars"] = precio      # antes se llamaba precio_lista
             row["moneda"] = "ARS"                 # columna nueva
         else:
