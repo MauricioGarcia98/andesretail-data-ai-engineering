@@ -34,5 +34,5 @@ else
 fi
 echo "▶ 3/3 Publico"
 databricks lakeview publish "$ID" --warehouse-id "$WH" -o json > /dev/null
-echo "✅ $DATABRICKS_HOST/sql/dashboardsv3/$ID/published"
+echo "✅ $DATABRICKS_HOST/dashboardsv3/$ID/published"   # sin /sql/: con /sql/ da "Page not found"
 echo "DASHBOARD_ID=$ID" > dashboards/.last_dashboard_id
