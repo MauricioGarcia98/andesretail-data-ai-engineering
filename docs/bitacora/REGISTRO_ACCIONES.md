@@ -28,3 +28,28 @@
   ```
   `tee deploy.log` guarda la salida completa: es evidencia y sirve para diagnosticar si algo falla.
 - **Camino A (portal):** Subscriptions → tu suscripción → *Resource providers* → buscar cada uno → *Register*. Los recursos se crean uno por uno (A-005 en adelante documenta cada uno en el portal).
+
+### A-004 · F3 · Resultado del despliegue (después de 7 correcciones)
+- **Qué quedó:** 16 recursos en `rg-andesretail-lab` 📸 `docs/img/f3_07_resource_group_creado.png`
+  - East US 2: storage `stadesretail17202`, Event Hubs `evh-andesretail-17202` (tópico `pos-sales`, 4 particiones, 72 h), Key Vault `kv-andesretail-17202`, Databricks `dbw-andesretail` (trial), Access Connector `ac-andesretail`, VM `vm-airflow` (**Standard_D2as_v7**, 2 vCPU / 8 GB), guardián de costos.
+  - Central US: Azure SQL `sql-andesretail-17202-centralus/andes_ecommerce` (oferta gratis).
+- **Comando final usado:**
+  ```bash
+  SUFFIX=17202 SQL_LOCATION=centralus MY_IP=<tu IP pública> \
+  VM_SIZES='Standard_D2as_v7 Standard_D2ds_v6 Standard_DS2_v2' VM_LOCATIONS='eastus2 centralus' \
+  bash infra/azure/deploy.sh 2>&1 | tee deploy.log
+  ```
+- **Verificación:** `az resource list -g rg-andesretail-lab -o table` · portal → Resource groups → `rg-andesretail-lab`.
+- **Camino A (portal), un recurso por vez:** cada bloque de `deploy.sh` equivale a un asistente del portal (*Create a resource* → Storage account / Event Hubs / SQL Database / Key vault / Azure Databricks / Virtual machine). Los valores de cada campo son los parámetros del comando correspondiente, explicados en el tutorial cap. 04.
+
+### A-005 · F3 · Guardián de costos: tope de 10 USD por proyecto
+- **Camino B:** `RG=rg-andesretail-lab AMOUNT=10 bash infra/azure/budget_guard.sh`
+- **Camino A:**
+  1. *Automation Accounts* → Create → nombre `aa-guard-andesretail-lab`, mismo RG → Identity: System assigned.
+  2. RG → *Access control (IAM)* → Add role assignment → **Contributor** → Managed identity → la cuenta de Automation.
+  3. Automation → *Runbooks* → Create → PowerShell → pegar el script (Connect-AzAccount -Identity; Remove-AzResourceGroup) → Publish → *Webhooks* → Add (copiar la URL: se muestra una sola vez).
+  4. *Monitor → Alerts → Action groups* → Create → acción Email + acción Webhook (URL del paso 3).
+  5. *Cost Management → Budgets* → Add → scope: el RG → 10 USD mensual → alertas 50/80/100% real y 100% pronosticado → en la de 100% real, seleccionar el action group.
+- **Verificación:** `az rest --method get --url .../Microsoft.Consumption/budgets/tope-10usd?api-version=2023-05-01 --query properties.amount` → `10.0`.
+- **Cómo deshacer:** borrar el presupuesto y la cuenta de Automation (o todo el RG al final).
+- **Costo:** Automation Basic incluye 500 min/mes gratis; presupuesto y action group sin costo (los mails son gratis).
