@@ -21,6 +21,7 @@ AIRFLOW_API_SECRET_KEY=${API}
 AIRFLOW_FERNET_KEY=${FER}
 ENV
 chmod 600 .env
+mkdir -p auth && chown 50000:0 auth && chmod 700 auth   # P-23: contraseña de la UI persistente
 docker compose up -d --build
 sleep 40
 AF="docker compose exec -T scheduler airflow"

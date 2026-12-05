@@ -149,3 +149,9 @@
 - **Solución:** `AIRFLOW__API_AUTH__JWT_SECRET`, `AIRFLOW__API__SECRET_KEY` y `AIRFLOW__CORE__FERNET_KEY` iguales en todos los servicios, generados una vez por `configure_vm.sh` en `.env` (permisos 600). El compose falla al arrancar si faltan (`${VAR:?}`), en vez de fallar silenciosamente en cada tarea.
 - **Lección:** novedad de Airflow 3 (arquitectura con Task SDK). Error típico al pasar de Airflow 2 a 3.
 - **Segundo intento:** `configure_vm.sh` terminó sin escribir los secretos y docker compose dijo `required variable AIRFLOW_JWT_SECRET is missing a value`. El `${VAR:?}` cumplió su función (frenó en vez de arrancar mal). La causa: `get()` usa `grep`, que devuelve error si no encuentra la clave → con `set -euo pipefail` el script se cortó en silencio (mismo patrón que P-12). Solución: `|| true` dentro de `get()`.
+
+### P-23 · 2026-12-05 · F3 · La contraseña de Airflow cambia cada vez que se recrean los contenedores
+- **Síntoma:** después del arreglo de P-22, el login daba "error de credenciales" con la contraseña anterior y también con la que se había leído un momento antes.
+- **Causa:** SimpleAuthManager guarda la contraseña generada en un archivo DENTRO del contenedor. Al recrearlo (`compose up` con cambios de configuración) se pierde y se genera otra.
+- **Solución:** `AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE` apuntando a un volumen (`infra/airflow/auth/`, permisos 700, en .gitignore). La contraseña se genera una vez y sobrevive a reinicios. El login sigue activo.
+- **Lección:** todo estado que importa (contraseñas, logs, base de datos) tiene que vivir en un volumen, no dentro del contenedor.

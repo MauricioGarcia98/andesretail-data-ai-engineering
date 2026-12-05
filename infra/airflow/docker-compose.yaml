@@ -10,6 +10,8 @@ x-airflow: &airflow
     AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Argentina/Buenos_Aires
     AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+    # Archivo de contraseña en un volumen: sin esto, cada recreación del contenedor genera una contraseña nueva (P-23)
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/auth/passwords.json
     AIRFLOW__API__BASE_URL: http://localhost:8080
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
     # Secretos COMPARTIDOS por todos los contenedores (P-22). Si cada uno genera el suyo, el scheduler
@@ -24,6 +26,7 @@ x-airflow: &airflow
     - ../../airflow/dags:/opt/airflow/dags
     - ../..:/opt/airflow/repo
     - ./logs:/opt/airflow/logs
+    - ./auth:/opt/airflow/auth
   depends_on: [postgres]
 services:
   postgres:

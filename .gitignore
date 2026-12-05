@@ -11,3 +11,4 @@ __pycache__/
 *.duckdb
 spark-warehouse/
 metastore_db/
+infra/airflow/auth/
