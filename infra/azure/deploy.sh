@@ -90,8 +90,8 @@ az keyvault create -n "$KV" -g "$RG" -l "$LOCATION" --enable-rbac-authorization 
 KV_ID=$(az keyvault show -n "$KV" --query id -o tsv)
 az role assignment create --assignee "$ME" --role "Key Vault Secrets Officer" --scope "$KV_ID" -o none
 sleep 30  # los roles tardan en propagarse; sin esta espera el próximo comando da 403
-EH_LISTEN=$(az eventhubs namespace authorization-rule keys list --namespace-name "$EH_NS" -g "$RG" -n databricks-listen --query primaryConnectionString -o tsv)
-EH_SEND=$(az eventhubs namespace authorization-rule keys list --namespace-name "$EH_NS" -g "$RG" -n generator-send --query primaryConnectionString -o tsv)
+EH_LISTEN=$(az eventhubs namespace authorization-rule keys list --namespace-name "$EH_NS" -g "$RG" --authorization-rule-name databricks-listen --query primaryConnectionString -o tsv)
+EH_SEND=$(az eventhubs namespace authorization-rule keys list --namespace-name "$EH_NS" -g "$RG" --authorization-rule-name generator-send --query primaryConnectionString -o tsv)
 az keyvault secret set --vault-name "$KV" -n eventhubs-listen-connection-string --value "$EH_LISTEN" -o none
 az keyvault secret set --vault-name "$KV" -n eventhubs-send-connection-string --value "$EH_SEND" -o none
 az keyvault secret set --vault-name "$KV" -n sql-admin-password --value "$SQL_PASS" -o none

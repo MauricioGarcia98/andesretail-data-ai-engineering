@@ -12,3 +12,9 @@
 - **Qué propuso:** `SUFFIX=$RANDOM` para nombres únicos.
 - **Qué estaba mal:** si el script falla a mitad de camino, re-ejecutarlo genera recursos duplicados con otro número (y costo).
 - **Corrección:** mostrar el sufijo y re-ejecutar con `SUFFIX=<n>`. Mejor aún (v2): Terraform/Bicep, que guardan el estado.
+
+### IA-03 · F3 · Alias de parámetro inventado por analogía
+- **Qué propuso:** `az eventhubs namespace authorization-rule keys list ... -n databricks-listen`.
+- **Qué estaba mal:** el alias `-n` no existe en ese subcomando (sí en `create`). La IA generalizó por analogía (P-04).
+- **Cómo se validó:** `--help` del subcomando.
+- **Qué se cambió en el proceso:** validar con `--help` todos los comandos restantes antes de volver a correr.

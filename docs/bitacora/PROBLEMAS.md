@@ -30,3 +30,10 @@
 - **Lección:** un `create` fallido en Azure puede dejar un recurso "fantasma". Antes de re-ejecutar, mirar el resource group (`az resource list -g $RG -o table`).
 - **Tercer intento:** East US también rechazó (`RegionDoesNotAllowProvisioning`). Patrón: restricción de capacidad que afecta a varias regiones para esta suscripción.
 - **Solución definitiva:** el script prueba una lista de regiones en orden (`SQL_LOCATION` + `SQL_FALLBACK_LOCATIONS`) y usa la primera que acepta, mostrando el código de rechazo de cada una. Así el despliegue no depende de la suerte con una región.
+
+### P-04 · 2026-12-05 · F3 · `keys list` pide un parámetro "obligatorio" que sí se pasó
+- **Síntoma:** `ERROR: the following arguments are required: --name/--authorization-rule-name` 📸 `docs/img/f3_05_error_authorization_rule_name.png`
+- **Causa raíz:** en `authorization-rule create` el alias corto `-n` funciona, pero en `authorization-rule keys list` y `keys renew` NO existe: el nombre largo es obligatorio. Misma familia de comandos, distinta interfaz.
+- **Solución:** usar `--authorization-rule-name` en `deploy.sh`, en el script de caos de INC-04 y en el runbook.
+- **Verificación previa agregada:** antes de re-ejecutar, se revisaron con `--help` los parámetros de los pasos que faltaban (Key Vault, VM, roles) para no descubrirlos de a uno.
+- **Lección:** cuando un script falla repetidamente por la CLI, conviene validar todos los comandos pendientes con `--help` en lugar de corregir de a un error por corrida.
