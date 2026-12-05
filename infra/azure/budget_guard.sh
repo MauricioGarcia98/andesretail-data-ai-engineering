@@ -19,7 +19,8 @@ set -euo pipefail
 
 RG="${RG:-rg-andesretail-lab}"
 AMOUNT="${AMOUNT:-10}"
-EMAIL="${EMAIL:-$(az account show --query user.name -o tsv)}"
+# Cuentas Microsoft personales aparecen como 'live.com#mail@...': se quita el prefijo (P-08)
+EMAIL="${EMAIL:-$(az account show --query user.name -o tsv | sed 's/.*#//')}"
 SUB=$(az account show --query id -o tsv)
 LOC=$(az group show -n "$RG" --query location -o tsv)
 AA="aa-guard-${RG#rg-}"; AA="${AA:0:50}"

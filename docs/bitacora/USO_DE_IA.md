@@ -24,3 +24,9 @@
 - **Qué estaba mal:** devuelve la IP de Cloud Shell, no la del usuario (P-07).
 - **Cómo se detectó:** revisión del script completo después de P-04, antes de ejecutar ese paso.
 - **Corrección:** variable `MY_IP` explícita.
+
+### IA-05 · F3 · Suponer que el usuario de Azure es un mail
+- **Qué propuso:** usar `user.name` como mail de avisos.
+- **Qué estaba mal:** en cuentas Microsoft personales viene con prefijo `live.com#` (P-08).
+- **Cómo se detectó:** revisando la salida, no por un error.
+- **Aprendizaje:** validar los datos que alimentan alertas; una alerta mal configurada da falsa seguridad.
