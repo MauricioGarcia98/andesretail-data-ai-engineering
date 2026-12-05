@@ -28,3 +28,5 @@
 - **Segundo intento (nuevo error):** `(InvalidResourceLocation) The resource 'sql-andesretail-17202' already exists in location 'eastus2'`. El intento fallido dejó registrado el servidor (en estado fallido) en eastus2, y el nombre de un servidor SQL es único: no se puede reusar en otra región.
 - **Solución:** permitir otro nombre (`SQL_SRV=sql-andesretail-17202-eus`). El servidor fallido no cobra y se va con el borrado del resource group.
 - **Lección:** un `create` fallido en Azure puede dejar un recurso "fantasma". Antes de re-ejecutar, mirar el resource group (`az resource list -g $RG -o table`).
+- **Tercer intento:** East US también rechazó (`RegionDoesNotAllowProvisioning`). Patrón: restricción de capacidad que afecta a varias regiones para esta suscripción.
+- **Solución definitiva:** el script prueba una lista de regiones en orden (`SQL_LOCATION` + `SQL_FALLBACK_LOCATIONS`) y usa la primera que acepta, mostrando el código de rechazo de cada una. Así el despliegue no depende de la suerte con una región.
