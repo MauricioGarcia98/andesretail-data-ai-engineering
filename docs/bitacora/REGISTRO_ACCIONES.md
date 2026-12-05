@@ -53,3 +53,26 @@
 - **Verificación:** `az rest --method get --url .../Microsoft.Consumption/budgets/tope-10usd?api-version=2023-05-01 --query properties.amount` → `10.0`.
 - **Cómo deshacer:** borrar el presupuesto y la cuenta de Automation (o todo el RG al final).
 - **Costo:** Automation Basic incluye 500 min/mes gratis; presupuesto y action group sin costo (los mails son gratis).
+
+### A-006 · F3 · Configurar Databricks (Unity Catalog, secretos, warehouse) y desplegar jobs
+- **Camino B:** `bash infra/databricks/setup_uc.sh` (desde Cloud Shell; la CLI usa tu sesión de `az`).
+- **Camino A (UI de Databricks):**
+  1. *Catalog* → ⚙ → **Credentials** → Create → Azure Managed Identity → pegar el ID del Access Connector → `cred_andesretail`.
+  2. **External locations** → Create → `landing` = `abfss://landing@<storage>.dfs.core.windows.net/` y `lakehouse` = `abfss://lakehouse@...` → Test connection.
+  3. *Catalog* → **+ → Create catalog** → `andes_dev` con storage location `abfss://lakehouse@.../dev` (ídem `andes_prod` → `/prod`).
+  4. Key Vault (portal) → IAM → **Key Vault Secrets User** para la app *AzureDatabricks*. Luego en Databricks abrir `https://<workspace>#secrets/createScope` → `andes-kv` + DNS + Resource ID.
+  5. *SQL Warehouses* → Create → Serverless · 2X-Small · auto stop 10 min.
+  6. Jobs: se despliegan desde el bundle (`databricks bundle deploy -t dev`). Mostrar en el video que en la UI dicen **"Managed by Declarative Automation Bundles"** (no se editan a mano).
+- **Verificación:** 📸 `f3_08_databricks_andes_setup_fallo_y_exito.png`, `f3_15_unity_catalog_gold.png`.
+
+### A-007 · F3 · Cargar las fuentes con el generador (desde Cloud Shell)
+- **Comando:** `python -m andes_gen seed` · `files --date <d>` (3 días) · `ecommerce --orders 300` · `pos --minutes 3 --tps 3`
+- **Resultado:** 20.000 clientes en Azure SQL, 21 archivos en landing (precios + stock), 300 pedidos, **3.459 ventas POS en Event Hubs (0 errores de entrega)**. 📸 `f3_10_generador_fuentes_azure.png`
+- **Camino A para ver los datos:** Event Hubs → `pos-sales` → *Metrics* (Incoming Messages) · Storage → Containers → `landing` · SQL database → *Query editor* → `SELECT COUNT(*) FROM dbo.customers`.
+
+### A-008 · F3 · Ejecutar los jobs y dbt en dev
+- **UI:** Jobs & Pipelines → ▶ en `andes_streaming_15min` y `andes_daily_batch` (GIF `andesretail_f3_jobs_databricks_y_linaje.gif`).
+- **CLI:** `databricks bundle run -t dev andes_daily_batch` · `databricks bundle run -t dev andes_streaming_15min`
+- **dbt:** `DATABRICKS_TOKEN=$(databricks tokens create --lifetime-seconds 28800 -o json | jq -r .token_value) dbt build --target dev` → **PASS=28 ERROR=0** 📸 `f3_14_dbt_databricks_ok.png`
+- **Conteos reales:** bronze.pos_events_raw 3.459 = silver.pos_sales_lines 3.459 (sin duplicados) · silver.orders 300 · supplier_prices 447 · stock_daily 7.200. 📸 `f3_12_conteos_y_ops_pipeline_runs.png`
+- **Linaje automático de Unity Catalog:** 📸 `f3_16_linaje_fct_sales.png`
