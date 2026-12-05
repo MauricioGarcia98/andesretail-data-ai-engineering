@@ -25,3 +25,6 @@
 - **Decisión:** (2) variable `SQL_LOCATION` (por defecto `eastus`). Mover todo implicaba recrear storage y Event Hubs ya creados.
 - **Costo/impacto:** transferencia entre regiones de EE.UU. es mínima para unos MB por día; latencia irrelevante para una carga incremental.
 - **🎤 Entrevista:** "¿Qué hacés si una región no tiene capacidad?" → parametrizar la región por servicio, y en producción definir región primaria + alternativa desde el diseño.
+- **Segundo intento (nuevo error):** `(InvalidResourceLocation) The resource 'sql-andesretail-17202' already exists in location 'eastus2'`. El intento fallido dejó registrado el servidor (en estado fallido) en eastus2, y el nombre de un servidor SQL es único: no se puede reusar en otra región.
+- **Solución:** permitir otro nombre (`SQL_SRV=sql-andesretail-17202-eus`). El servidor fallido no cobra y se va con el borrado del resource group.
+- **Lección:** un `create` fallido en Azure puede dejar un recurso "fantasma". Antes de re-ejecutar, mirar el resource group (`az resource list -g $RG -o table`).
