@@ -9,8 +9,8 @@ El repo se construyó y se probó en la cuenta de pruebas (`MauricioGarcia98`). 
 - [x] Los recursos de las capturas (workspace, storage, IP de la VM) **ya no existen**: se borraron en el teardown (A-013).
 - [ ] Los GIFs crudos de la carpeta Descargas **NO** se suben: muestran el mail en la barra del portal. Usá los de `docs/gifs/`, que están armados desde capturas tapadas.
 
-## 2. Opción A: historial completo (recomendada)
-Muestra cómo se fue construyendo, commit a commit. Es parte de la historia.
+## 2. Opción A: historial completo
+Muestra cómo se fue construyendo, commit a commit. **Ojo:** commits viejos tienen tu mail en `PROBLEMAS.md` (P-08, ya tapado en la versión actual). Si no querés que aparezca, usá la Opción B.
 ```bash
 # en tu PC o en Codespaces, con la sesión de la cuenta de PORTAFOLIO
 git clone https://github.com/MauricioGarcia98/andesretail-data-ai-engineering.git
@@ -20,8 +20,8 @@ git remote set-url origin https://github.com/<cuenta-portafolio>/andesretail-dat
 git push -u origin main
 ```
 
-## 3. Opción B: un solo commit limpio
-Úsala si preferís que nadie vea el historial.
+## 3. Opción B: un solo commit limpio (recomendada para el portafolio)
+Sin datos personales en el historial. La historia del proyecto igual queda contada en `docs/bitacora/`.
 ```bash
 git checkout --orphan publicar && git add -A && git commit -m "AndesRetail · Plataforma de datos E2E en Azure"
 git push -u origin publicar:main
