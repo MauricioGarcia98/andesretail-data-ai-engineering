@@ -76,3 +76,16 @@
 - **dbt:** `DATABRICKS_TOKEN=$(databricks tokens create --lifetime-seconds 28800 -o json | jq -r .token_value) dbt build --target dev` → **PASS=28 ERROR=0** 📸 `f3_14_dbt_databricks_ok.png`
 - **Conteos reales:** bronze.pos_events_raw 3.459 = silver.pos_sales_lines 3.459 (sin duplicados) · silver.orders 300 · supplier_prices 447 · stock_daily 7.200. 📸 `f3_12_conteos_y_ops_pipeline_runs.png`
 - **Linaje automático de Unity Catalog:** 📸 `f3_16_linaje_fct_sales.png`
+
+## A-009 · 2026-12-05 · Airflow en la VM → Databricks prod → dbt prod, de punta a punta
+**Objetivo:** que `andes_daily` corra completo contra prod como lo haría a las 05:00.
+**Camino B (código), en orden:**
+1. `git push` de los arreglos → en la VM: `az vm run-command invoke ... "cd /opt/andes && git pull && bash infra/airflow/configure_vm.sh"` (secretos compartidos P-22, contraseña persistente P-23, validación de entradas P-25).
+2. Token de Databricks para Airflow (7 días, con aprobación): `databricks tokens create --lifetime-seconds 604800` → `.env.azure` (fuera de git).
+3. Datos del día: `python -m andes_gen files --date 2026-12-05` (archivo WMS que espera el sensor), `ecommerce --orders 200`, `pos --minutes 2`.
+4. Prod sin streaming (P-27): `databricks jobs run-now <andes_streaming_15min>` → SUCCESS.
+5. Zonas horarias (P-28): `bash infra/databricks/run_sql.sh andes_prod databricks/migrations/2026_12_05_p28_orders_utc.sql` (y dev) + `bash infra/databricks/deploy_bundle.sh prod`.
+6. `airflow dags trigger andes_daily` → **5/5 en verde al primer intento, 2 min 35 s**.
+**Camino A (portal/UI):** Airflow → DAG `andes_daily` → botón **Trigger** → vista de grafo; cada caja abre su log. Databricks → Jobs & Pipelines → `andes_daily_batch` → la corrida lanzada por Airflow.
+**Evidencia:** 📸 `f3_20` (JWT) → `f3_21` (`ds`) → `f3_22` (conexión vacía) → `f3_23` (deferred) → `f3_24` (dbt rc=2) → `f3_25` (3 h de desfase) → `f3_26` (todo verde) → `f3_27` (historial: 6 rojas, 1 verde). GIF: `andesretail_f3_airflow_andes_daily_verde.gif`.
+**Costo de llegar acá:** 7 corridas, 7 problemas (P-22 a P-28). Ninguno era "de Airflow" en sentido estricto: secretos, permisos, entorno, datos y zonas horarias.
