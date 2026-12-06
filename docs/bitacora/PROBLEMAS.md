@@ -203,3 +203,9 @@
 - **Detección:** `andes_daily` → `batch_databricks` en rojo: *"Task silver_batch failed"*. 📸 `f5_21`
 - **Diagnóstico (runbook INC-01, SQL Editor):** cuarentena = `PRV03 · precio_nulo · 28` (📸 `f5_22`) y `_rescued_data = {"pvp":"2797.99",...}` (📸 `f5_23`). **Ningún dato perdido** y gold siguió mostrando el último precio bueno.
 - **Arreglo, en el orden del runbook:** 1) test que reproduce el caso, que falla primero (`docs/evidencia/inc01_v2_test_rojo_antes_del_fix.txt`); 2) `"pvp"` en `PRICE_ALIASES`; 3) 8/8 tests verdes; 4) deploy del bundle a prod; 5) reprocesar el día.
+
+### P-31 · 2026-12-05 · F7 · Después del teardown quedó vivo el grupo administrado de Databricks
+- **Síntoma:** `rg-andesretail-lab` se borró bien, pero 45 minutos después seguía existiendo `databricks-rg-dbw-andesretail-*` con 3 recursos: el storage interno, un Event Grid System Topic y el access connector de Unity Catalog. 📸 `f7_15`
+- **Causa:** el grupo que crea Databricks se limpia de forma asíncrona y no siempre termina. Algunos recursos que Unity Catalog crea ahí (el access connector y el topic del storage) quedan huérfanos.
+- **Solución:** borrarlo a mano una vez que el workspace ya no existe. Ahí el *deny assignment* desaparece y el borrado funciona en ~1 min.
+- **Lección para el teardown:** no alcanza con borrar el grupo principal. Hay que verificar la lista final de grupos. Lo agregué al capítulo 11 del tutorial.

@@ -26,3 +26,7 @@ El repo: código, tests, CI, runbooks, ADRs, tutorial y capturas. 🎤 *"¿Dónd
 ![Antes de borrar: costo informado](../img/f7_10_costo_final_antes_de_borrar.png)
 ![El portal lista 18 recursos (incluye ocultos)](../img/f7_11_teardown_18_recursos.png)
 ![Borrado en curso](../img/f7_13_teardown_en_curso.png)
+
+### ⚠ Verificación obligatoria (P-31)
+A los 15-30 minutos de borrar, entrá a **Resource groups**. Si sigue apareciendo `databricks-rg-dbw-andesretail-*`, borralo a mano (Delete resource group). El objetivo es que quede solo `NetworkWatcherRG`, que es de Azure y gratis.
+![Azure en cero](../img/f7_16_azure_en_cero.png)
